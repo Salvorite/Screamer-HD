@@ -1,0 +1,68 @@
+name: linux
+
+# Builds and tests on Linux. Game data is never in the repository, so the tests that need it
+# skip themselves; the gpu tests run on Mesa's software OpenGL (llvmpipe) in a virtual X display.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arch:
+    # A rolling distribution with SDL 3.4 packaged: GCC and Clang, the sanitizers, and the
+    # x86-64-v3 build that must give the same pictures as the others.
+    name: Arch Linux, ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [release, clang-release, asan, v3]
+    steps:
+      - name: Install packages
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja python sdl3 mesa xorg-server-xvfb
+          if [[ "${{ matrix.preset }}" == clang-* ]]; then pacman -S --noconfirm --needed clang; fi
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: xvfb-run -a python tools/test.py --preset ${{ matrix.preset }}
+      - name: Upload test output on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output-arch-${{ matrix.preset }}
+          path: build/*/test-output
+
+  ubuntu:
+    # An LTS distribution: its own (older) GCC, and SDL3 built from the pinned release, as a
+    # release package built on an older system would have it.
+    name: Ubuntu 24.04, GCC 13, SDL3 from source
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build xvfb xauth libgl1-mesa-dri \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+            libwayland-dev libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: xvfb-run -a python3 tools/test.py --preset release
+      - name: Check the built SDL3 is the one beside the program
+        run: |
+          ldd build/linux-release/bin/screamer | grep -E 'SDL3|opl3'
+          ldd build/linux-release/bin/screamer | grep -q "$PWD/build/linux-release/bin/libSDL3.so"
+      - name: Upload test output on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output-ubuntu
+          path: build/*/test-output

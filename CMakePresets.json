@@ -40,7 +40,29 @@
       }
     },
     { "name": "linux-clang-debug",   "inherits": "linux-clang-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },
-    { "name": "linux-clang-release", "inherits": "linux-clang-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" } }
+    { "name": "linux-clang-release", "inherits": "linux-clang-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" } },
+    {
+      "name": "linux-asan",
+      "displayName": "AddressSanitizer + UndefinedBehaviorSanitizer (GCC, debug)",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined"
+      }
+    },
+    {
+      "name": "linux-v3",
+      "displayName": "Release for x86-64-v3 CPUs (AVX2, FMA): must give the same results as the others",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_FLAGS": "-march=x86-64-v3",
+        "CMAKE_CXX_FLAGS": "-march=x86-64-v3"
+      }
+    }
   ],
   "buildPresets": [
     { "name": "debug",   "configurePreset": "debug" },
@@ -50,7 +72,9 @@
     { "name": "linux-release",       "configurePreset": "linux-release" },
     { "name": "linux-dist",          "configurePreset": "linux-dist" },
     { "name": "linux-clang-debug",   "configurePreset": "linux-clang-debug" },
-    { "name": "linux-clang-release", "configurePreset": "linux-clang-release" }
+    { "name": "linux-clang-release", "configurePreset": "linux-clang-release" },
+    { "name": "linux-asan",          "configurePreset": "linux-asan" },
+    { "name": "linux-v3",            "configurePreset": "linux-v3" }
   ],
   "testPresets": [
     { "name": "debug",   "configurePreset": "debug",   "output": { "outputOnFailure": true } },
@@ -60,7 +84,16 @@
     { "name": "linux-release",       "configurePreset": "linux-release",       "output": { "outputOnFailure": true } },
     { "name": "linux-dist",          "configurePreset": "linux-dist",          "output": { "outputOnFailure": true } },
     { "name": "linux-clang-debug",   "configurePreset": "linux-clang-debug",   "output": { "outputOnFailure": true } },
-    { "name": "linux-clang-release", "configurePreset": "linux-clang-release", "output": { "outputOnFailure": true } }
+    { "name": "linux-clang-release", "configurePreset": "linux-clang-release", "output": { "outputOnFailure": true } },
+    {
+      "name": "linux-asan", "configurePreset": "linux-asan", "output": { "outputOnFailure": true },
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=1:strict_string_checks=1",
+        "LSAN_OPTIONS": "suppressions=${sourceDir}/tests/lsan.supp:print_suppressions=0:fast_unwind_on_malloc=0",
+        "UBSAN_OPTIONS": "print_stacktrace=1"
+      }
+    },
+    { "name": "linux-v3",            "configurePreset": "linux-v3",            "output": { "outputOnFailure": true } }
   ],
   "workflowPresets": [
     {
@@ -77,6 +110,30 @@
         { "type": "configure", "name": "linux-clang-release" },
         { "type": "build",     "name": "linux-clang-release" },
         { "type": "test",      "name": "linux-clang-release" }
+      ]
+    },
+    {
+      "name": "linux-debug",
+      "steps": [
+        { "type": "configure", "name": "linux-debug" },
+        { "type": "build",     "name": "linux-debug" },
+        { "type": "test",      "name": "linux-debug" }
+      ]
+    },
+    {
+      "name": "linux-asan",
+      "steps": [
+        { "type": "configure", "name": "linux-asan" },
+        { "type": "build",     "name": "linux-asan" },
+        { "type": "test",      "name": "linux-asan" }
+      ]
+    },
+    {
+      "name": "linux-v3",
+      "steps": [
+        { "type": "configure", "name": "linux-v3" },
+        { "type": "build",     "name": "linux-v3" },
+        { "type": "test",      "name": "linux-v3" }
       ]
     }
   ]

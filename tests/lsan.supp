@@ -1,0 +1,10 @@
+# LeakSanitizer suppressions for the linux-asan preset (CMakePresets.json). The game's own
+# allocations are still checked.
+#
+# SDL and the libraries it loads (Mesa's OpenGL and EGL drivers, loaded even for headless runs):
+# SDL unloads those libraries before the leak check, which takes the pointers they keep with
+# them, so what they still hold looks leaked, often with no names in the stack but SDL's.
+leak:libSDL3.so
+# The drivers' one-time setup, which runs on whichever thread gets there first, sometimes one
+# of the driver's own (no SDL in the stack then): allocated once, kept for good.
+leak:pthread_once
