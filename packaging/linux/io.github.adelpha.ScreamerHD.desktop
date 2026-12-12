@@ -9,4 +9,3 @@ Terminal=false
 Categories=Game;ActionGame;
 Keywords=racing;race;car;driving;arcade;retro;dos;
 StartupWMClass=io.github.adelpha.ScreamerHD
-SingleMainWindow=true
