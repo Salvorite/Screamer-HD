@@ -33,6 +33,13 @@ else()
   # "#pragma STDC FP_CONTRACT OFF" and fuses by default in gnu++ mode whenever the target has FMA
   # (-march=x86-64-v3, -march=native), which would change the picture and the physics.
   add_compile_options(-Wall -Wextra -ffp-contract=off)
+  # Flags that let the compiler change floating-point results (reordered sums, no NaNs): replays,
+  # recorded as inputs only, would then play out differently from other builds.
+  foreach(flags IN ITEMS CMAKE_C_FLAGS CMAKE_CXX_FLAGS CMAKE_CXX_FLAGS_${CMAKE_BUILD_TYPE})
+    if("${${flags}}" MATCHES "-Ofast|-ffast-math|-funsafe-math-optimizations|-fassociative-math|-ffinite-math-only")
+      message(WARNING "${flags} has '${CMAKE_MATCH_0}': the game's results (replays, ghosts) will differ from other builds")
+    endif()
+  endforeach()
 endif()
 
 add_subdirectory(src)
