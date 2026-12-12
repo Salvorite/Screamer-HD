@@ -150,7 +150,8 @@ jobs:
           chmod +x "$app"
           "./$app" --version
           for api in sdl opengl; do
-            xvfb-run -a "./$app" --hidden --mute --video-api $api --scene testpattern --frames 30 \
+            # (a 24-bit screen, as desktops have: some xvfb-run default to 8 bits, which SDL refuses)
+            xvfb-run -a -s "-screen 0 1280x1024x24" "./$app" --hidden --mute --video-api $api --scene testpattern --frames 30 \
               --screenshot "shot-$api.png" 2>&1 | tee "run-$api.log"
             grep -q 'video driver: x11' "run-$api.log"
             grep -q 'frames=30' "run-$api.log"
