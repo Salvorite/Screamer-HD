@@ -156,7 +156,9 @@ jobs:
             grep -q 'frames=30' "run-$api.log"
             test -s "shot-$api.png"
           done
-          "./$app" texextract --help 2>&1 | grep -q 'usage: texextract'
+          # (texextract's usage ends with exit code 2)
+          out=$("./$app" texextract --help 2>&1 || true)
+          grep -q 'usage: texextract' <<<"$out"
 
   appimage-fuse:
     # The AppImage as a user starts it: mounted with FUSE (the runner itself, not a container),
