@@ -173,7 +173,7 @@ std::vector<uint8_t> draw(const scr::Track& track, int width, int height, const 
     return std::vector<uint8_t>(fb.pixels(), fb.pixels() + size_t(width) * size_t(height));
 }
 
-uint64_t fnv(const std::vector<uint8_t>& v) {
+[[maybe_unused]] uint64_t fnv(const std::vector<uint8_t>& v) {  // (the MSVC-only reference hashes below)
     uint64_t h = 1469598103934665603ull;
     for (uint8_t b : v) h = (h ^ b) * 1099511628211ull;
     return h;

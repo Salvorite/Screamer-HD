@@ -279,11 +279,10 @@ bool close(const View& v, const Palette& pal, const Pixel& a, const Pixel& b) {
     return std::abs(int(p.r) - q.r) + std::abs(int(p.g) - q.g) + std::abs(int(p.b) - q.b) <= 24;
 }
 
-int examine(Worker& w, const Camera& cam, int cam_index, std::map<Key, Stat>& stats, Totals& tot, int& order_found) {
+int examine(Worker& w, const Camera& /*cam*/, int cam_index, std::map<Key, Stat>& stats, Totals& tot, int& order_found) {
     std::map<Key, std::pair<int, std::pair<double, float>>> here;
     const View& v = w.sink.view;
     const Palette& pal = w.track.palette;
-    const Mat3 vm = view_matrix(cam);
     w.verdicts.assign(size_t(kW) * kH, 0);
     int found = 0;
     order_found = 0;

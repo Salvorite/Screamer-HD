@@ -6,6 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+# Linux: the programs find libopl3.so beside themselves ($ORIGIN), so build/<preset>/bin can be
+# moved or copied as a whole.
+set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
 
 option(SCREAMER_BUILD_TESTS "Build the test suite" ON)
 
@@ -26,7 +29,10 @@ if(MSVC)
   add_compile_options(/W4 /permissive- /utf-8 /MP)
   add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 else()
-  add_compile_options(-Wall -Wextra)
+  # -ffp-contract=off: no fused multiply-adds, as MSVC (/fp:precise) builds them. GCC ignores
+  # "#pragma STDC FP_CONTRACT OFF" and fuses by default in gnu++ mode whenever the target has FMA
+  # (-march=x86-64-v3, -march=native), which would change the picture and the physics.
+  add_compile_options(-Wall -Wextra -ffp-contract=off)
 endif()
 
 add_subdirectory(src)

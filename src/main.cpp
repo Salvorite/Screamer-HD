@@ -3513,7 +3513,11 @@ int run_scene(Options& opt, Display& display, const std::optional<std::string>& 
             if (const char* pics = SDL_GetUserFolder(SDL_FOLDER_PICTURES)) dir = std::string(pics) + "Screamer/";
             const std::time_t now = std::time(nullptr);
             std::tm tm{};
+#ifdef _WIN32
             localtime_s(&tm, &now);
+#else
+            localtime_r(&now, &tm);
+#endif
             char name[64];
             std::strftime(name, sizeof name, "screamer_%Y%m%d_%H%M%S", &tm);
             std::string path = dir + name + ".png";

@@ -16,7 +16,9 @@
 #pragma fp_contract(off)
 #define SCR_INLINE __forceinline
 #else
+#ifdef __clang__
 #pragma STDC FP_CONTRACT OFF
+#endif  // (GCC has no such pragma: -ffp-contract=off, CMakeLists.txt)
 #define SCR_INLINE inline __attribute__((always_inline))
 #endif
 
