@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream data for software centres and AppImage managers (cmake/InstallLinux.cmake). -->
+<component type="desktop-application">
+  <id>io.github.adelpha.ScreamerHD</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+
+  <name>Screamer HD</name>
+  <summary>The 1995 arcade racer Screamer, rebuilt for modern systems</summary>
+  <developer id="io.github.adelpha">
+    <name>adelpha</name>
+  </developer>
+
+  <description>
+    <p>
+      Screamer HD is an unofficial rebuild of Screamer, the 1995 DOS arcade racer by Graffiti and
+      Virgin Interactive, from a full reverse engineering of the original program. It runs the
+      original game's data at any resolution, in widescreen, with gamepads and modern sound, and
+      drives exactly like the original: physics, collisions, CPU cars and input timing are
+      reproduced bit for bit, so the original's replays play back identically.
+    </p>
+    <p>
+      No game data is included. You need your own copy of Screamer: the DOS CD, or the GOG or
+      Steam release. It is found by itself in Steam libraries, Wine prefixes and games folders.
+    </p>
+    <ul>
+      <li>Every track forwards and reversed, the championship, Time Attack with ghosts, Cone Carnage and Slalom</li>
+      <li>Any resolution up to 8K, widescreen, longer view distance and smooth motion at any refresh rate</li>
+      <li>A fast multi-core software renderer, or the graphics card with replacement textures and reflections</li>
+      <li>CD music from the CD image or ripped tracks, or the original MIDI music on an emulated OPL3</li>
+      <li>Gamepads, wheels and joysticks with rumble and rebinding</li>
+    </ul>
+    <p>
+      Screamer HD is not affiliated with or endorsed by the owners of Screamer.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.adelpha.ScreamerHD.desktop</launchable>
+  <provides>
+    <binary>screamer</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/adelpha/Screamer-HD</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Racing along the coast in 4K widescreen</caption>
+      <image>https://raw.githubusercontent.com/adelpha/Screamer-HD/main/screenshots/screamer_20261127_162531.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The suspension bridge</caption>
+      <image>https://raw.githubusercontent.com/adelpha/Screamer-HD/main/screenshots/screamer_20261127_162751.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The city at night</caption>
+      <image>https://raw.githubusercontent.com/adelpha/Screamer-HD/main/screenshots/screamer_20261127_162319.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1"/>
+
+  <supports>
+    <control>keyboard</control>
+    <control>gamepad</control>
+  </supports>
+
+  <releases>
+    <release version="1.1.0" date="2026-11-27"/>
+    <release version="1.0.0" date="2026-11-27"/>
+  </releases>
+</component>

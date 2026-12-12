@@ -160,9 +160,9 @@ std::optional<std::string> find_game_dir(const std::string& explicit_path) {
     if (!explicit_path.empty()) candidates.push_back(explicit_path);
     if (const char* env = SDL_getenv("SCREAMER_DATA"); env && *env) candidates.emplace_back(env);
     candidates.emplace_back(SCREAMER_DEFAULT_DATA_DIR);
-    if (const char* base = SDL_GetBasePath()) {
-        candidates.push_back(std::string(base) + "SCREAMER");  // a SCREAMER folder next to the program
-        candidates.emplace_back(base);                          // the program in the game's own folder
+    if (const std::string base = program_dir(); !base.empty()) {
+        candidates.push_back(base + "SCREAMER");  // a SCREAMER folder next to the program
+        candidates.push_back(base);               // the program in the game's own folder
     }
 
 #ifndef _WIN32
@@ -178,12 +178,31 @@ std::optional<std::string> find_game_dir(const std::string& explicit_path) {
     return std::nullopt;
 }
 
-std::string program_data_dir(const std::string& name, bool for_writing) {
+std::string program_dir() {
     const char* base = SDL_GetBasePath();
-    const std::string beside = std::string(base ? base : "") + name;
+    std::string dir = base ? base : "";
+#ifndef _WIN32
+    // (only when this program is the AppImage's: $APPIMAGE is passed on to whatever it starts)
+    const char* appimage = SDL_getenv("APPIMAGE");
+    const char* appdir = SDL_getenv("APPDIR");
+    if (appimage && *appimage && appdir && *appdir) {
+        std::string mount = appdir;
+        if (mount.back() != '/') mount += '/';
+        if (dir.compare(0, mount.size(), mount) == 0) {
+            const fs::path file = fs::path(appimage).lexically_normal();
+            dir = file.has_parent_path() ? file.parent_path().string() + "/" : std::string();
+        }
+    }
+#endif
+    return dir;
+}
+
+std::string program_data_dir(const std::string& name, bool for_writing) {
+    const std::string base = program_dir();
+    const std::string beside = base + name;
 #ifndef _WIN32
     std::error_code ec;
-    const bool use_beside = for_writing ? (base && access(base, W_OK) == 0) : fs::exists(beside, ec);
+    const bool use_beside = for_writing ? (!base.empty() && access(base.c_str(), W_OK) == 0) : fs::exists(beside, ec);
     if (!use_beside) {
         const char* xdg = SDL_getenv("XDG_DATA_HOME");
         const char* home = SDL_getenv("HOME");

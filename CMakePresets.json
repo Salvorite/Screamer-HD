@@ -29,7 +29,17 @@
     },
     { "name": "linux-debug",   "inherits": "linux-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },
     { "name": "linux-release", "inherits": "linux-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" } },
-    { "name": "linux-dist",    "inherits": "linux-base", "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "SCREAMER_DIST": "ON" } },
+    {
+      "name": "linux-dist",
+      "displayName": "Release package (tools/appimage.py): SDL3 built here and shipped, C++ runtime linked in",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_INSTALL_PREFIX": "/usr",
+        "SCREAMER_DIST": "ON",
+        "SCREAMER_SYSTEM_SDL3": "OFF"
+      }
+    },
     {
       "name": "linux-clang-base",
       "hidden": true,

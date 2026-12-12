@@ -1,0 +1,9 @@
+#!/bin/sh
+# The AppImage's entry point: the game, or with "texextract" as the first argument the texture
+# extractor (./ScreamerHD-x86_64.AppImage texextract [--data DIR] [--out DIR]).
+HERE="$(dirname "$(readlink -f "$0")")"
+if [ "$1" = "texextract" ]; then
+    shift
+    exec "$HERE/usr/bin/texextract" "$@"
+fi
+exec "$HERE/usr/bin/screamer" "$@"

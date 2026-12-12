@@ -765,6 +765,28 @@ void apply_window(SDL_Window* window, const Options& o) {
     SDL_SyncWindow(window);
 }
 
+#ifndef _WIN32
+// The window's icon (packaging/icons, built in: an AppImage or a build run from its folder has no
+// icon theme entry), at 128 pixels with the other sizes for the desktop to pick from.
+#include "app_icon.inc"
+void set_window_icon(SDL_Window* window) {
+    const auto load = [](const unsigned char* png, size_t size) {
+        return SDL_LoadSurface_IO(SDL_IOFromConstMem(png, size), true);
+    };
+    SDL_Surface* icon = load(kIcon128Png, sizeof kIcon128Png);
+    if (!icon) return;
+    for (const auto& [png, size] : {std::pair{kIcon32Png, sizeof kIcon32Png}, std::pair{kIcon64Png, sizeof kIcon64Png},
+                                    std::pair{kIcon256Png, sizeof kIcon256Png}}) {
+        if (SDL_Surface* alt = load(png, size)) {
+            SDL_AddSurfaceAlternateImage(icon, alt);
+            SDL_DestroySurface(alt);
+        }
+    }
+    if (!SDL_SetWindowIcon(window, icon)) SDL_Log("window icon: %s", SDL_GetError());
+    SDL_DestroySurface(icon);
+}
+#endif
+
 // The window and what puts the picture in it.
 struct Display {
     SDL_Window* window = nullptr;
@@ -801,6 +823,9 @@ bool open_display(Display& d, const Options& o, scr::video::Api api, int x = SDL
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "window: %s", SDL_GetError());
             return false;
         }
+#ifndef _WIN32
+        if (!o.headless || o.hidden) set_window_icon(d.window);
+#endif
         if (api == scr::video::Api::OpenGL) d.presenter = scr::video::make_gl_presenter(d.window);
         else d.presenter = scr::video::make_sdl_presenter(d.window, {o.renderer, o.upload, !o.headless || o.hidden});
         if (d.presenter) break;
@@ -3755,6 +3780,11 @@ int main(int argc, char** argv) {
         }
     }
 
+#ifndef _WIN32
+    // The desktop file's name (packaging/linux) as Wayland's app_id and X11's WM_CLASS, so that the
+    // desktop shows the window with the game's name and icon; the name also goes to the sound server.
+    SDL_SetAppMetadata("Screamer HD", SCREAMER_VERSION, SCREAMER_APP_ID);
+#endif
     SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO;
     if (!opt.headless) flags |= SDL_INIT_GAMEPAD;
     if (!SDL_Init(flags)) {

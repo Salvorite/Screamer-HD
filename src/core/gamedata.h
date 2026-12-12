@@ -32,6 +32,11 @@ std::vector<std::string> install_search_dirs(const std::string& home, const std:
 // True if dir contains the core subfolders of a Screamer install.
 bool looks_like_game_dir(const std::string& dir);
 
+// The folder "beside the program", ending in a separator: the program's own (SDL_GetBasePath),
+// or for an AppImage the folder the .AppImage file is in ($APPIMAGE), since the program itself
+// runs from a read-only mount that is made afresh at every start.
+std::string program_dir();
+
 // A folder of ours by name ("textures", "textures_original"): beside the program, as the
 // Windows package has them. Except on Windows, where that folder is not ours (an installed
 // program in /usr/bin, an AppImage, Flatpak), $XDG_DATA_HOME/ScreamerHD/<name> instead: for

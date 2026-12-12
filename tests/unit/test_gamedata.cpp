@@ -122,3 +122,24 @@ TEST_CASE("gamedata: install search - nothing there, no home") {
     CHECK(scr::install_search_dirs(h.root.string()).empty());
     CHECK(scr::install_search_dirs("").empty());
 }
+
+#ifndef _WIN32
+TEST_CASE("gamedata: beside the program - for an AppImage, beside the .AppImage file") {
+    const char* base_c = SDL_GetBasePath();
+    REQUIRE(base_c != nullptr);
+    const std::string base = base_c;
+    SDL_Environment* env = SDL_GetEnvironment();
+    REQUIRE(SDL_getenv("APPIMAGE") == nullptr);
+    CHECK(scr::program_dir() == base);
+    // the program inside the AppImage's mount (APPDIR, e.g. /tmp/.mount_Screa1b2c3/usr/bin/screamer)
+    const std::string mount = fs::path(base).parent_path().parent_path().string();
+    SDL_SetEnvironmentVariable(env, "APPIMAGE", "/home/someone/Applications/ScreamerHD-x86_64.AppImage", true);
+    SDL_SetEnvironmentVariable(env, "APPDIR", mount.c_str(), true);
+    CHECK(scr::program_dir() == "/home/someone/Applications/");
+    // the variables passed on by another AppImage that started this program: its own folder
+    SDL_SetEnvironmentVariable(env, "APPDIR", "/tmp/.mount_Other1", true);
+    CHECK(scr::program_dir() == base);
+    SDL_UnsetEnvironmentVariable(env, "APPIMAGE");
+    SDL_UnsetEnvironmentVariable(env, "APPDIR");
+}
+#endif
