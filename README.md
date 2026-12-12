@@ -627,9 +627,9 @@ command line win over the saved settings for that run.
   (no desktop, Mesa's software OpenGL in a virtual X display). X11 has only been tried in those
   tests and a short start through XWayland. GNOME and other desktops, NVIDIA's driver, Intel
   graphics and the Steam Deck have not been tried. Reports are welcome.
-- **No Flatpak or distribution packages**, only the AppImage. Its window icon shows on X11 and on
-  Wayland desktops that support window icons (KDE Plasma); elsewhere the icon comes from the menu
-  entry an AppImage manager makes.
+- **No Flatpak or distribution packages**, only the AppImage. It sets its window icon, which X11
+  and Wayland desktops with window icons (KDE Plasma) should show; elsewhere the icon comes from
+  the menu entry an AppImage manager makes. Neither has been tried on a desktop yet.
 - **Only an Xbox 360 pad has been tried on Linux.** PlayStation, Switch Pro and other pads that
   SDL3 recognises should work with the same layout (A = bottom face button, B = right,
   X = left, Y = top), and wheels, pedals and flight sticks should work through rebinding, but
