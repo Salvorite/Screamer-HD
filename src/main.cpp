@@ -40,6 +40,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include <atomic>
 #include <chrono>
 #if defined(_MSC_VER)
 #include <crtdbg.h>
@@ -122,7 +123,7 @@ struct Options {
     int reflections = 2;            // --reflections off|low|high: the cars' reflections cube (hardware renderer)
     bool pure_depth = false;        // --depth pure: depth alone decides what covers what on the track
     std::string dump_cube;          // --dump-cube PREFIX: the reflections cube's faces at the last frame (PNG)
-    std::string textures_dir;       // --textures DIR; empty: "textures" beside the program
+    std::string textures_dir;       // --textures DIR; empty: "textures" beside the program (scr::program_data_dir)
     std::string aspect = "4:3";     // 4:3 | stretch | square | wide
     bool fb_set = false;            // --render-size was given
     bool smooth_turn = true;        // --smooth-turn: the camera's angles as they are, not in 2048ths of a turn
@@ -237,7 +238,11 @@ void print_usage() {
         "  --fullscreen         borderless fullscreen (--windowed: in a window; default: as OPTIONS > VIDEO)\n"
         "  --vsync on|off       wait for the screen's refresh (default on, or as OPTIONS > VIDEO)\n"
         "  --frame-limit N      at most N pictures a second (default 0: no limit)\n"
+#ifdef _WIN32
         "  --renderer NAME      SDL renderer (direct3d11, direct3d12, vulkan, opengl, software, gpu)\n"
+#else
+        "  --renderer NAME      SDL renderer (opengl, opengles2, vulkan, gpu, software)\n"
+#endif
         "  --filter nearest|bilinear|trilinear  the hardware renderer's textures (default nearest)\n"
         "  --aniso 0|2|4|8|16   anisotropic filtering (hardware renderer)\n"
         "  --msaa 0|2|4|8       multisampling, with alpha to coverage (hardware renderer)\n"
@@ -643,12 +648,18 @@ void apply_video(Options& o, const scr::VideoSettings& v, bool force) {
     if (o.hardware) o.video_api = scr::video::Api::OpenGL;
 }
 
-// Fullscreen as SDL does it (a borderless window covering the display), except with OpenGL:
-// Windows switches a window whose OpenGL picture covers the whole screen to its own fullscreen
+// Fullscreen as SDL does it (a borderless window covering the display), except with OpenGL on
+// Windows, which switches a window whose OpenGL picture covers the whole screen to its own fullscreen
 // presentation a few pictures after it starts showing them, with a moment of black on the way
 // (at every start and every switch). There fullscreen is a borderless window one pixel taller
 // than the display, which Windows leaves a window. The windowed size and place come back after.
 void set_fullscreen(SDL_Window* window, bool on, bool opengl) {
+#ifndef _WIN32
+    // Elsewhere SDL's fullscreen for both: Wayland places no window where a program asks, and most
+    // X11 window managers keep a window within the screen, so the workaround below would misfire.
+    (void)opengl;
+    SDL_SetWindowFullscreen(window, on);
+#else
     static SDL_Rect windowed{0, 0, 0, 0};
     static bool covering = false;  // our OpenGL fullscreen is on
     if (!opengl && !covering) {
@@ -690,6 +701,7 @@ void set_fullscreen(SDL_Window* window, bool on, bool opengl) {
         covering = false;
     }
     if (on) SDL_SetWindowFullscreen(window, true);  // (Direct3D after OpenGL)
+#endif
 }
 
 // The window for the run's VIDEO settings: fullscreen or not, and in a window, the size of the
@@ -748,8 +760,12 @@ bool open_display(Display& d, const Options& o, scr::video::Api api, int x = SDL
     }
     for (;;) {
         SDL_WindowFlags wflags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | scr::video::window_flags(api);
-        // (OpenGL: made fullscreen afterwards, see set_fullscreen)
+        // (OpenGL on Windows: made fullscreen afterwards, see set_fullscreen)
+#ifdef _WIN32
         if (o.fullscreen && api != scr::video::Api::OpenGL) wflags |= SDL_WINDOW_FULLSCREEN;
+#else
+        if (o.fullscreen) wflags |= SDL_WINDOW_FULLSCREEN;
+#endif
         if (o.hidden) wflags |= SDL_WINDOW_HIDDEN | SDL_WINDOW_NOT_FOCUSABLE;
         SDL_PropertiesID props = SDL_CreateProperties();
         SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "Screamer HD");
@@ -1330,10 +1346,7 @@ int run_scene(Options& opt, Display& display, const std::optional<std::string>& 
     const auto update_textures = [&]() {
         if (opt.textures && !texture_pack) {
             std::string dir = opt.textures_dir;
-            if (dir.empty()) {
-                const char* base = SDL_GetBasePath();
-                dir = std::string(base ? base : "") + "textures";
-            }
+            if (dir.empty()) dir = scr::program_data_dir("textures", false);
             texture_pack = std::make_shared<const scr::TexturePack>(scr::TexturePack::scan(dir));
             SDL_Log("textures: %zu replacements in %s", texture_pack->size(), dir.c_str());
         } else if (!opt.textures) {
@@ -3635,6 +3648,75 @@ int run_scene(Options& opt, Display& display, const std::optional<std::string>& 
     return exit_code;
 }
 
+#ifndef _WIN32
+// A start without the game files (not Windows): asks for the game's folder in the desktop's own
+// folder picker (xdg-desktop-portal, also in a Flatpak) until one has GFX and DATA in it, and
+// remembers it in the save folder (scr::kGameDirFile, which scr::find_game_dir reads).
+// nullopt: Quit.
+static std::optional<std::string> ask_for_game_dir() {
+    const char* const intro =
+        "Screamer HD needs the files of your own copy of the original game (DOS, GOG or Steam):\n"
+        "the folder with the GFX and DATA folders in it.\n\n"
+        "None was found in Steam's libraries, in Wine prefixes (Faugus, Heroic, Lutris, Bottles,\n"
+        "~/.wine), in ~/Games or in ~/.local/share/ScreamerHD/SCREAMER.\n\n"
+        "Choose the game's folder, or start screamer with --data /path/to/Screamer.\n"
+        "See README.md for details.";
+    struct Pick {
+        std::atomic<bool> done{false};
+        bool failed = false;
+        std::string path, error;
+    };
+    std::string note;
+    for (;;) {
+        const SDL_MessageBoxButtonData buttons[] = {
+            {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Quit"},
+            {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Choose folder..."},
+        };
+        const std::string text = note + intro;
+        const SDL_MessageBoxData box{SDL_MESSAGEBOX_ERROR, nullptr, "Screamer HD: game files not found", text.c_str(),
+                                     int(SDL_arraysize(buttons)), buttons, nullptr};
+        int pressed = 0;
+        if (!SDL_ShowMessageBox(&box, &pressed) || pressed != 1) return std::nullopt;
+        Pick pick;
+        // (the answer may come on another thread, and only while events are pumped)
+        SDL_ShowOpenFolderDialog(
+            [](void* user, const char* const* files, int) {
+                auto* p = static_cast<Pick*>(user);
+                if (!files) {
+                    p->failed = true;
+                    p->error = SDL_GetError();
+                } else if (files[0]) {
+                    p->path = files[0];
+                }
+                p->done = true;
+            },
+            &pick, nullptr, SDL_getenv("HOME"), false);
+        while (!pick.done) {
+            SDL_PumpEvents();
+            SDL_Delay(10);
+        }
+        if (pick.failed) {
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "folder picker: %s", pick.error.c_str());
+            note = "(No folder picker could be opened: " + pick.error + ")\n\n";
+            continue;
+        }
+        if (pick.path.empty()) {  // (cancelled)
+            note.clear();
+            continue;
+        }
+        if (!scr::looks_like_game_dir(pick.path)) {
+            note = pick.path + " has no GFX and DATA folders in it.\n\n";
+            continue;
+        }
+        if (char* pref = SDL_GetPrefPath("", "ScreamerHD")) {
+            std::ofstream(std::string(pref) + scr::kGameDirFile) << pick.path << '\n';
+            SDL_free(pref);
+        }
+        return pick.path;
+    }
+}
+#endif
+
 int main(int argc, char** argv) {
 #ifdef SCREAMER_GUI_SUBSYSTEM
     attach_parent_console();  // (release packages: no console window of their own)
@@ -3659,11 +3741,19 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    const auto game_dir = scr::find_game_dir(opt.data_dir);
+    auto game_dir = scr::find_game_dir(opt.data_dir);
     if (game_dir) SDL_Log("game data: %s", game_dir->c_str());
     else SDL_Log("game data: not found (pass --data or set SCREAMER_DATA)");
     if (!game_dir && !opt.headless && opt.scene.empty()) {
         // A plain start without the game: say where it goes rather than show the test pattern.
+#ifndef _WIN32
+        game_dir = ask_for_game_dir();
+        if (!game_dir) {
+            SDL_Quit();
+            return 1;
+        }
+        SDL_Log("game data: %s (chosen)", game_dir->c_str());
+#else
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Screamer HD: game files not found",
             "Screamer HD needs the files of your own copy of the original game (DOS, GOG or Steam).\n\n"
             "Copy the game's folder (the one with the GFX and DATA folders in it) into a folder\n"
@@ -3673,6 +3763,7 @@ int main(int argc, char** argv) {
             nullptr);
         SDL_Quit();
         return 1;
+#endif
     }
 
     // Without --scene the game starts with the intro demo, then the menu (game_main:

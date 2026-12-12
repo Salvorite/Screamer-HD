@@ -83,10 +83,7 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    if (out.empty()) {
-        const char* base = SDL_GetBasePath();
-        out = std::string(base ? base : "") + "textures_original";
-    }
+    if (out.empty()) out = scr::program_data_dir("textures_original", true);
     const auto game = scr::find_game_dir(data);
     if (!game) {
         std::fprintf(stderr, "texextract: game data not found (use --data DIR)\n");

@@ -101,8 +101,15 @@ if(EXISTS ${SCREAMER_DATA_DIR}/GFX/MAP1H.DAT)
   add_api_test(track_filtered ARGS --scene track --track MAP3 --frames 3 --size 1366x768 --render-size 1601x1001
     TOLERANCE 1)
   # 320x200 shown 4.5 times as large: SDL's renderer and OpenGL round some exact texel edges apart
+  # (every other column of texels ends on a pixel's centre). SDL's renderer on Linux is Mesa's
+  # OpenGL, which rounds a few more of those the other way than Direct3D does (0.52% of the pixels).
+  if(WIN32)
+    set(upscaled_fraction 0.005)
+  else()
+    set(upscaled_fraction 0.01)
+  endif()
   add_api_test(track_upscaled ARGS --scene track --track MAP1 --frames 3 --size 1920x1080 --render-size 320x200
-    MAX_FRACTION 0.005)
+    MAX_FRACTION ${upscaled_fraction})
   add_api_test(race_wide ARGS --scene drive --track MAP1 --frames 300 --size 1280x720 --aspect wide --hold accel)
 endif()
 # The hardware renderer (--renderer3d hardware) against the software renderer: the same picture
@@ -143,11 +150,12 @@ endif()
 if(EXISTS ${SCREAMER_DATA_DIR}/GFX/MENU.DAT)
   # the widescreen menu's backdrop
   add_api_test(menu_wide ARGS --scene menu --frames 120 --size 1920x1080 --aspect wide)
-  # OPTIONS > VIDEO > ADVANCED > API, from DIRECT3D to OPENGL: the window made again, live
+  # OPTIONS > VIDEO > ADVANCED > API, from SDL's renderer (DIRECT3D on Windows) to OPENGL: the window made
+  # again, live ("opengl (<GPU>, <version>)": our OpenGL presenter; SDL's renderer on Linux is plain "opengl")
   add_test(NAME gpu.menu_api_switch COMMAND screamer --hidden --scene menu --frames 1000 --size 1280x720 --menu-keys
     100:down,130:down,160:down,190:down,240:enter,320:down,350:down,400:enter,470:down,495:down,520:down,545:down,570:down,600:down,640:enter,720:down,750:down,780:down,810:down,860:enter)
   set_tests_properties(gpu.menu_api_switch PROPERTIES LABELS "gpu"
-    PASS_REGULAR_EXPRESSION "renderer: opengl[^
+    PASS_REGULAR_EXPRESSION "renderer: opengl \\([^
 ]*
 (.*
 )?frames=1000")
