@@ -172,8 +172,15 @@ void print_usage() {
     std::printf(
         "screamer %s\n"
         "Usage: screamer [options]\n"
+#ifdef _WIN32
         "  --data DIR           original game directory (default: $SCREAMER_DATA, the build's path in\n"
         "                       developer builds, a SCREAMER folder next to screamer.exe, screamer.exe's folder)\n"
+#else
+        "  --data DIR           original game directory (default: $SCREAMER_DATA, the build's path in\n"
+        "                       developer builds, a SCREAMER folder next to the program, the program's folder,\n"
+        "                       the folder picked before (~/.local/share/ScreamerHD/GAMEDIR.TXT), then Steam\n"
+        "                       libraries, Wine prefixes and ~/Games; see README.md)\n"
+#endif
         "  --headless           no visible window, software renderer, dummy audio\n"
         "  --realtime           headless runs paced by the clock as a window is (steps skipped when behind,\n"
         "                       pictures drawn between steps), for checking what a real run shows\n"
@@ -188,7 +195,11 @@ void print_usage() {
         "  --mipmaps on|off     draw squeezed (distant) textures from averaged smaller versions: steadier, softer\n"
         "                       (default on; F10 switches in a race). --mip-sharpness X: 1 sharper .. 2 softer (1.4)\n"
         "  --weld-joints off    road pieces where the track file puts them (their lines step at every joint)\n"
+#ifdef _WIN32
         "  --track-edits off    leave out the corners moved in photo mode's edit mode (TRACKS\\MAPnH.TXT beside\n"
+#else
+        "  --track-edits off    leave out the corners moved in photo mode's edit mode (TRACKS/MAPnH.TXT beside\n"
+#endif
         "                       CHOICE.DAT); --track-edits-file F: those of file F (drawing only, never the physics)\n"
         "  --face-lists off     draw every face that faces the eye, not only those in the part's draw order\n"
         "  --folded-faces off   test faces that are not flat by their one normal, as the original (holes)\n"
@@ -209,7 +220,12 @@ void print_usage() {
         "  --reversed           drive the track the other way (tracks 7-12 of the menu)\n"
         "  --replay FILE        play a .RPL replay back (its track is --track)\n"
         "  --record FILE        --scene drive: save the race as a .RPL replay when the run ends\n"
+#ifdef _WIN32
         "  --save-dir DIR       keep CHOICE.DAT and the replays in DIR (default: the pref path; none headless)\n"
+#else
+        "  --save-dir DIR       keep CHOICE.DAT and the replays in DIR (default: ~/.local/share/ScreamerHD;\n"
+        "                       none headless)\n"
+#endif
         "  --race-options N     the cheats' g_race_options: 1/2 other obstacles, 4 clock stopped, 0x10 mirror, 0x20 upside down\n"
         "  --car-index N        --scene drive: car from CARS_DATA (0..12, default 0)\n"
         "  --view N             --scene drive: starting view 0..3 (F1..F4, default 2)\n"
@@ -253,7 +269,12 @@ void print_usage() {
         "                       or the original's dark patch under each car\n"
         "  --specular on|off    the sun's highlights on the cars (hardware renderer, default on)\n"
         "  --textures on|off|DIR  replacement textures (full-colour PNGs named as texextract names them)\n"
+#ifdef _WIN32
         "                       from DIR, default the textures folder beside the program (hardware renderer)\n"
+#else
+        "                       from DIR, default the textures folder beside the program, else the one in\n"
+        "                       ~/.local/share/ScreamerHD (hardware renderer)\n"
+#endif
         "  --scaling sharp|pixel|smooth  a picture smaller than the window: whole multiples then\n"
         "                       smoothed (default), whole multiples only, or smoothed\n"
         "  --renderer3d software|hardware  the 3D view drawn here (default) or on the graphics card\n"

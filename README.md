@@ -1,16 +1,18 @@
-# Screamer HD
+# Screamer HD for Linux
 
-A native Windows version of **Screamer**, the 1995 DOS arcade racer by Graffiti / Virgin
-Interactive, rebuilt from a full reverse engineering of the original program. It runs the
-original game's data at any resolution, in widescreen, with gamepads and modern sound, and
-drives exactly like the original. Car physics, collisions, CPU cars and input timing are
-reproduced bit for bit, so the original's replay files play back identically.
+A native Linux version of [Screamer HD](https://github.com/adelpha/Screamer-HD), the rebuild of
+**Screamer**, the 1995 DOS arcade racer by Graffiti / Virgin Interactive, from a full reverse
+engineering of the original program. It runs the original game's data at any resolution, in
+widescreen, with gamepads and modern sound, on Wayland or X11, and drives exactly like the
+original. Car physics, collisions, CPU cars and input timing are reproduced bit for bit, so the
+original's replay files play back identically, and races, replays, pictures and sound come out
+the same as with the Windows version of Screamer HD.
 
 > **No game data is included.** You need your own copy of Screamer (the DOS CD, or the GOG
 > or Steam release). This is an unofficial fan project, not affiliated with or endorsed by the
 > owners of Screamer. No licence is granted; see the [disclaimer](#disclaimer).
 
-Version **1.1** · Windows 10/11 (64-bit) · built on [SDL3](https://libsdl.org)
+Version **1.1** · Linux on 64-bit x86 (x86-64) · Wayland and X11 · built on [SDL3](https://libsdl.org)
 
 # Screenshots
 <p align="center">
@@ -54,7 +56,10 @@ Version **1.1** · Windows 10/11 (64-bit) · built on [SDL3](https://libsdl.org)
   "car stereo" panel and the announcer.
 - **Identical driving**: physics, collisions, CPU cars and the original's 100 Hz frame clock
   are reproduced bit for bit and checked against recordings of the DOS game. Original `.RPL`
-  replays play back exactly.
+  replays play back exactly, and a replay plays out the same on Linux and on Windows.
+- **A native Linux program**: Wayland or X11, PipeWire, PulseAudio or ALSA, settings in
+  `~/.local/share`, and it finds your copy of Screamer by itself in Steam libraries, Wine,
+  Heroic, Lutris and Bottles prefixes and `~/Games`.
 - **Any resolution**: from the original 320x200 up to 8K, or the window's own size, with the
   original's high-resolution (640x400) menus and HUD from 400 lines up.
 - **Widescreen**: 16:10, 16:9, 21:9, 32:9 and anything in between. Races show more to the
@@ -67,10 +72,13 @@ Version **1.1** · Windows 10/11 (64-bit) · built on [SDL3](https://libsdl.org)
   joints, no cracks between road pieces, the sky follows the camera's roll, obstacles stand on
   the road, smooth turning at high resolutions. Each one can be switched back to the original
   look.
-- **Fast multi-core software renderer** with SSE2 and AVX2 builds of its pixel filler.
+- **Two renderers**: a fast multi-core software renderer (SSE2 and AVX2 builds of its pixel
+  filler), or the graphics card through OpenGL, with filtering, anti-aliasing, fog, replacement
+  textures, reflections and shadows.
 - **Sound**: the original's sound effects and announcer, CD music played straight from the CD
-  image or from the CD's tracks ripped to MP3/FLAC/OGG/WAV, or the original's MIDI music through an emulated OPL3 (Sound Blaster 16) chip and a
-  port of HMI's own MIDI driver. Separate volumes for announcer, engine, effects and music.
+  image or from the CD's tracks ripped to MP3/FLAC/OGG/WAV, or the original's MIDI music through
+  an emulated OPL3 (Sound Blaster 16) chip and a port of HMI's own MIDI driver. Separate volumes
+  for announcer, engine, effects and music.
 - **Controllers**: gamepads, wheels, pedals and joysticks, hot-plugging, rumble, analog or
   digital axes, and a rebinding screen for keyboard and controller. Your old `CONTROLS.CFG`
   keys are imported.
@@ -81,54 +89,73 @@ Version **1.1** · Windows 10/11 (64-bit) · built on [SDL3](https://libsdl.org)
 
 | | Minimum | Notes |
 |---|---|---|
-| OS | **Windows 10 or 11, 64-bit** | Windows 7 SP1 and 8.1 (64-bit) should work (SDL3 and the runtime support them) but are untested; Windows 7 needs its Platform Update for Direct3D 11, or `--renderer opengl`. No Visual C++ redistributable is needed. |
+| OS | **64-bit x86 Linux** with a Wayland or X11 desktop | Made and tested on CachyOS (Arch-based) with KDE Plasma on Wayland; other distributions should work (see [untested](#untested-and-known-limitations)). ARM (Raspberry Pi, Apple Silicon with Asahi, Snapdragon) is not supported: the renderer is written for x86's SSE2 and AVX2. |
 | CPU | **Any x86-64 (64-bit) processor** | Every 64-bit x86 CPU has **SSE2**, which is all the game needs. |
 | CPU extensions | **AVX2 optional** | With AVX2 (Intel Haswell / 2013 and later, AMD Excavator / Zen and later) the renderer's pixel filler processes 8 pixels at a time instead of 4, which makes high resolutions noticeably faster. The picture is exactly the same either way; AVX2 is detected at start-up. |
 | Cores | 2 or more recommended | The 3D view is drawn on every CPU thread. The game logic itself is tiny. |
-| Graphics | Any GPU with Direct3D 11, Vulkan or OpenGL | The 3D scene is drawn by the CPU; the GPU only scales and shows the finished picture. At 4K and above a fast CPU matters more than the GPU. |
-| Sound | Any sound device | Optional (`--mute`). |
-| Disk | About 10 MB for the program | Plus your Screamer install, and its CD image or ripped music tracks if you want CD music. |
+| Graphics | Any graphics driver with OpenGL or Vulkan (Mesa, or NVIDIA's) | With the software renderer (default) the CPU draws the 3D scene and the graphics card only scales and shows it. The hardware renderer and the OPENGL picture path need OpenGL 3.3. |
+| Sound | PipeWire, PulseAudio or ALSA | Through SDL3, whichever your system runs. Optional (`--mute`). |
+| Libraries | SDL 3.4 or newer | From your distribution when it has it; otherwise the build makes its own copy. |
+| Disk | About 10 MB for the program | Plus your Screamer install, and its CD image or ripped music tracks if you want CD music. Building it takes about 300 MB. |
 | Game | **Your own copy of Screamer** | DOS CD (full install), GOG or Steam. |
 
 As a rough guide, 1080p at 60+ fps works on any recent quad-core CPU; 4K at high refresh rates
-wants a modern 6- to 8-core CPU with AVX2. Lower the resolution or view distance in
-OPTIONS > VIDEO if it does not keep up. The driving is unaffected either way, because the
-game always steps at its own fixed rate.
+wants a modern 6- to 8-core CPU with AVX2, or the hardware renderer. Lower the resolution or
+view distance in OPTIONS > VIDEO if it does not keep up. The driving is unaffected either way,
+because the game always steps at its own fixed rate.
 
 ## Installing
 
-1. **Download** `ScreamerHD-1.1-win64.zip` from the release page and unzip it anywhere, for
-   example `C:\Games\ScreamerHD`.
-2. **Copy your Screamer files** into the `SCREAMER` folder inside it, so that it looks like
-   this:
+1. **Build it.** There are no ready-made Linux packages yet. Building takes a minute or two on a
+   recent PC: install the packages and run the three commands in
+   [Building from source](#building-from-source). The program is then
+   `build/linux-release/bin/screamer`. It runs from there, or copy `screamer`, `texextract`,
+   `libopl3.so` and, if it is there, `libSDL3.so*` from that folder to any folder you like (the
+   program finds the libraries beside it).
+2. **Have your Screamer files somewhere.** The game looks for them by itself, so usually there is
+   nothing to do. It takes the first folder holding the game's `GFX` and `DATA` folders, in this
+   order:
+   - the folder given with `--data DIR`, or in the environment variable `SCREAMER_DATA`;
+   - in a build made from source: the `SCREAMER` folder in the source folder (or the folder given
+     to CMake with `-DSCREAMER_DATA_DIR=`);
+   - a `SCREAMER` folder beside the program, or the program's own folder;
+   - the folder you picked when the game last asked (kept in `~/.local/share/ScreamerHD/GAMEDIR.TXT`),
+     or `~/.local/share/ScreamerHD/SCREAMER`;
+   - **Steam**: every Steam library (native Steam, Flatpak and Snap), in `steamapps/common`;
+   - **Wine prefixes** (`~/.wine`, Heroic, Lutris, Bottles, Faugus, any prefix in `~/Games`): their
+     `C:\GOG Games`, GOG Galaxy's games folder, and `C:\`;
+   - **games folders**: `~/Games/Heroic`, `~/Games` and `~/GOG Games`.
+
+   In the last three, folders with "screamer" in their name (and the folders inside those) are
+   looked at, so `~/Games/Screamer` or a GOG install made with Heroic, Lutris or Wine is found as it is.
+   If nothing is found, the game asks for the folder with your desktop's folder picker and
+   remembers it. File and folder names are matched without regard to case.
+
+   The game's folder should look like this:
 
    ```
-   ScreamerHD\
-     screamer.exe
-     SDL3.dll
-     opl3.dll
-     SCREAMER\
-       GFX\        <- from your Screamer install
-       DATA\
-       CONFIG\
-       REPLAYS\    (optional: your old replays and records)
-       SCREAM.cue  (optional: CD music, with SCREAM.bin)
-       MUSIC\      (optional: CD music as MP3/FLAC/OGG/WAV files, see below)
-       ...
+   Screamer/
+     GFX/        <- from your Screamer install
+     DATA/
+     CONFIG/
+     REPLAYS/    (optional: your old replays and records)
+     SCREAM.cue  (optional: CD music, with SCREAM.bin)
+     MUSIC/      (optional: CD music as MP3/FLAC/OGG/WAV files, see below)
+     ...
    ```
 
-   Where to find them:
-   - **DOS CD**: the folder you installed the game to (usually `C:\SCREAMER`). Do a full
-     install so that `GFX` and `DATA` are on the hard disk. For CD music, also make an image
-     of the CD as `SCREAM.cue` + `SCREAM.bin` (cue/bin, raw 2352-byte sectors), or rip its
-     music tracks to files in a `MUSIC` folder (next point).
+   Where to find the files:
+   - **DOS CD**: the folder you installed the game to (with DOSBox, the folder you mounted as
+     `C:`). Do a full install so that `GFX` and `DATA` are on the hard disk. For CD music, also
+     make an image of the CD as `SCREAM.cue` + `SCREAM.bin` (cue/bin, raw 2352-byte sectors), or
+     rip its music tracks to files in a `MUSIC` folder (next point).
    - **CD music as audio files**: if you have ripped the CD's music to MP3, FLAC, Ogg Vorbis or
      WAV files (with any CD ripper), put them in a folder called `MUSIC` inside the game folder,
      named by their CD track number:
 
      ```
-     SCREAMER\
-       MUSIC\
+     Screamer/
+       MUSIC/
          02.flac  03.flac  04.flac  05.flac  06.flac  07.flac  08.flac
      ```
 
@@ -138,25 +165,21 @@ game always steps at its own fixed rate.
      recognised and moved up by one. Any sample rate, mono or stereo. A track in the `MUSIC`
      folder is played instead of the same track of a CD image, so you can also replace single
      tracks; tracks it does not have still come from the image if there is one.
-   - **GOG / Steam**: the game's install folder. Their CD image (`SCREAM.DAT` and
-     `SCREAM.gog`) is used for the CD music automatically.
-
-   Instead of copying you can also:
-   - put `screamer.exe`, `SDL3.dll` and `opl3.dll` straight into the game's own folder, or
-   - start `screamer.exe --data "D:\path\to\Screamer"`, or
-   - set the environment variable `SCREAMER_DATA` to the game's folder.
-
-   File and folder names are matched without regard to case.
-3. **Run `screamer.exe`.** The intro demo plays, then the main menu. If the game files cannot
-   be found, a message says where they go.
+   - **GOG**: install it with Heroic, Lutris, Bottles or plain Wine, or unpack GOG's offline
+     installer with `innoextract`, and point the game at the folder with `GFX` and `DATA` if it
+     is not one of the places above. Its CD image (`SCREAM.DAT` and `SCREAM.gog`) is used for the
+     CD music automatically.
+   - **Steam**: install it through Steam as usual; its folder in the Steam library is found by
+     itself.
+3. **Run `screamer`.** The intro demo plays, then the main menu.
 
 Nothing is written into the game's folder: settings, controls and replays go to
-`%APPDATA%\ScreamerHD\` (see [Saved files](#saved-files)). Saves from test builds made before
-the name Screamer HD (`%APPDATA%\ScreamerRecomp`) are copied over once. The first time, your original
-`CONFIG\CHOICE.DAT` (settings, records, unlocked cars and tracks) and `CONFIG\CONTROLS.CFG`
-(keys) are taken over from the game's folder.
+`~/.local/share/ScreamerHD/` (`$XDG_DATA_HOME/ScreamerHD/` if you have set that; see
+[Saved files](#saved-files)). The first time, your original `CONFIG/CHOICE.DAT` (settings,
+records, unlocked cars and tracks) and `CONFIG/CONTROLS.CFG` (keys) are taken over from the
+game's folder.
 
-To uninstall, delete the folder and `%APPDATA%\ScreamerHD`.
+To uninstall, delete the program's folder and `~/.local/share/ScreamerHD`.
 
 ## Default controls
 
@@ -188,8 +211,10 @@ All driving controls can be rebound in OPTIONS > CONTROLS.
 | F9 / Shift+F9 | Next / previous view distance |
 | F10 | Mipmaps on/off |
 | F11 | The profiler: frame graph, frames a second and what takes the time |
-| F12 | Save a screenshot to `Pictures\Screamer` |
+| F12 | Save a screenshot to `~/Pictures/Screamer` (your desktop's Pictures folder) |
 | Esc | End the race (asks PLAY AGAIN?) / leave the panel / leave a replay |
+
+On laptops the F keys may need the Fn key held.
 
 Photo mode (F8): W/S forward and back, A/D sideways, E or Space up, Q or C down, arrow keys
 to look around, Shift moves 5x faster, Ctrl 5x slower. F12 takes the picture; F8 or Esc goes
@@ -225,12 +250,12 @@ The mouse points (hold the right button to look around); WASD and the rest still
 | Esc | Drop the picked corners (with none picked: leave photo mode) |
 | Tab | Leave the edit mode |
 
-Every change is saved at once to `TRACKS\MAPnH.TXT` (with DEPTH PURE: `MAPnH_PURE.TXT`, which is
-only used with it, on top of the other) next to your saves
-(`%APPDATA%\ScreamerHD`; one file per track and detail level) and used every time the track is
-drawn. The game's files are not changed, and the edits only change the picture: the car drives on
-the track's own surface whatever you move, so races stay exactly as in the original. Delete the
-file to undo everything; `--track-edits off` leaves the edits out.
+Every change is saved at once to `TRACKS/MAPnH.TXT` (with DEPTH PURE: `MAPnH_PURE.TXT`, which is
+only used with it, on top of the other) next to your saves (`~/.local/share/ScreamerHD`; one file
+per track and detail level) and used every time the track is drawn. The game's files are not
+changed, and the edits only change the picture: the car drives on the track's own surface
+whatever you move, so races stay exactly as in the original. Delete the file to undo everything;
+`--track-edits off` leaves the edits out.
 
 ### Menus
 
@@ -273,6 +298,12 @@ collisions with walls, obstacles and CPU cars, the CPU drivers and the gearbox p
 same numbers as the DOS game, bit for bit. This is verified by automated tests that replay
 recordings of the original running in DOSBox and compare every frame.
 
+The Linux build gives exactly the same numbers as the Windows build: replays, the pictures of
+whole races and the recorded sound were compared bit for bit with Screamer HD's Windows release.
+It is built so that the compiler cannot fuse floating-point multiplies and adds
+(`-ffp-contract=off`), which would otherwise change races in builds for newer CPUs
+(`-march=native` or `x86-64-v3`, which have fused multiply-add instructions).
+
 Rendering and sound do not feed back into the simulation, so every graphics and sound option
 is free to differ from the original without changing how the car drives.
 
@@ -314,42 +345,55 @@ The 3D view is drawn by a new software renderer, not a copy of the original's co
 - **HUD and menus**: the original's 320x200 graphics, or the 640x400 set of the original's
   high-resolution `STARTH.EXE` when the picture has 400 lines or more (`--ui`).
 
+OPTIONS > VIDEO > RENDER HARDWARE (`--renderer3d hardware`) draws the 3D view on the graphics
+card with OpenGL instead: the same geometry, with texture filtering, anisotropic filtering,
+anti-aliasing, fog, replacement textures, reflections and soft shadows. It needs OpenGL 3.3.
+
 ### Replacement textures
 
 With the hardware renderer, any texture of the game can be replaced by a full-colour PNG, at
 the original size or any whole multiple of it (4x, 8x ...):
 
-1. Run `texextract.exe` once. It writes every texture of the game to `textures_original`
-   beside the program, sorted into `cars\AUTO00` ... (named after the model part and face using them: `MV_mauto` is the body, `fauto` / `rauto` the front and back, the short ones the wheels; `_paint1` / `_paint2`: the car's first or second paint scheme, as the two cars of each model wear them), `objects\...` (smoke, shadows, the
-   moving scenery) and `tracks\MAP1` ... with `road`, `scenery`, `sky`, `other` and `unused`
-   folders (`low` holds what the low-detail tracks have of their own), plus `textures.csv`
-   listing each texture's size, type and what uses it.
-2. Copy the ones you want to change into a `textures` folder beside the program (any
-   subfolders) and edit them. Keep the `_<12 hex digits>` part of the file name: it names the
-   texture, and `_f<N>` right after it a frame of an animated one and every frame showing the same picture (a car's 8 frames are mostly two pictures, one per paint scheme; a file without `_f` serves every frame). Anything before or after is free: `MAP1_sky_<hash>_edit.png` works.
+1. Run `texextract` (beside `screamer`) once. It writes every texture of the game to a
+   `textures_original` folder beside the program (or to `~/.local/share/ScreamerHD/textures_original`
+   when the program's folder cannot be written), sorted into `cars/AUTO00` ... (named after the
+   model part and face using them: `MV_mauto` is the body, `fauto` / `rauto` the front and back,
+   the short ones the wheels; `_paint1` / `_paint2`: the car's first or second paint scheme, as
+   the two cars of each model wear them), `objects/...` (smoke, shadows, the moving scenery) and
+   `tracks/MAP1` ... with `road`, `scenery`, `sky`, `other` and `unused` folders (`low` holds what
+   the low-detail tracks have of their own), plus `textures.csv` listing each texture's size,
+   type and what uses it.
+2. Copy the ones you want to change into a `textures` folder (any subfolders) and edit them. The
+   game reads `textures` beside the program if there is one, else `~/.local/share/ScreamerHD/textures`
+   (the log says which). Keep the `_<12 hex digits>` part of the file name: it names the
+   texture, and `_f<N>` right after it a frame of an animated one and every frame showing the
+   same picture (a car's 8 frames are mostly two pictures, one per paint scheme; a file without
+   `_f` serves every frame). Anything before or after is free: `MAP1_sky_<hash>_edit.png` works.
 3. OPTIONS > VIDEO > ADVANCED > TEXTURES CUSTOM uses them (the default); TEXTURES ORIGINAL
    turns them off. Turning them on again reads the folder again, so edits show without a
    restart.
 
 A car's or object's texture is named after the part of the model that uses it, so one file
 changes it on every track (each track's copy differs by a stray texel or so). A track's
-texture is named after its colours, which are the track's own. Transparent textures take their holes from the PNG's alpha. The
-translucent and darkening materials (glass, shadows, smoke) work through the palette's
-tables and cannot be replaced. The software renderer always draws the originals.
-`--textures DIR` reads another folder, `--textures off` none.
+texture is named after its colours, which are the track's own. Transparent textures take their
+holes from the PNG's alpha. The translucent and darkening materials (glass, shadows, smoke) work
+through the palette's tables and cannot be replaced. The software renderer always draws the
+originals. `--textures DIR` reads another folder, `--textures off` none.
 
 #### Reflections and highlights
 
 With the hardware renderer the cars reflect the world: a cube of the track around the player's
 car is drawn on the graphics card (all six faces every picture; larger with HIGH) and every
-car samples it, strongest in the glass, less in the paint and least in the wheels; the car select
-shows a studio instead (a `studio.png` in the textures folder replaces it: all round in one picture twice as wide as high, straight up along its top edge). HIGHLIGHTS adds the sun's on top. No sky shows where its sun is:
-in photo mode (F8) **N** puts it where the camera looks (so it can be matched to the shadows
-painted on the buildings); it is kept per track in SUNS.TXT beside CHOICE.DAT.
+car samples it, strongest in the glass, less in the paint and least in the wheels; the car
+select shows a studio instead (a `studio.png` in the textures folder replaces it: all round in
+one picture twice as wide as high, straight up along its top edge). HIGHLIGHTS adds the sun's
+on top. No sky shows where its sun is: in photo mode (F8) **N** puts it where the camera looks
+(so it can be matched to the shadows painted on the buildings); it is kept per track in
+`SUNS.TXT` beside `CHOICE.DAT`.
 
-A car's texture may come with a gloss map, a greyscale picture named like it with `_gloss` after the
-frame (`MV_mauto_21_paint1_<hash>_f0_gloss.png`): white reflects the most, mid grey about what
-paint does without one, black not at all. It replaces nothing by itself.
+A car's texture may come with a gloss map, a greyscale picture named like it with `_gloss` after
+the frame (`MV_mauto_21_paint1_<hash>_f0_gloss.png`): white reflects the most, mid grey about
+what paint does without one, black not at all. It replaces nothing by itself.
 
 #### Paint: tintable cars
 
@@ -362,18 +406,22 @@ average grey shows exactly the chosen colour; darker greys come out darker, ligh
 towards white, so the shading and highlights stay.
 
 On the car select (RENDER HARDWARE), **Up** opens the selected car's paint (shown for a car and
-paint scheme with tint layers, one line per tint group they have): Up/Down picks a TINT, Left/Right steps through the colours (STOCK, then RED ... BLACK), Esc or Enter
-closes and saves. The car on the screen shows it as you go, and in a race only your car wears
-it; the other cars keep the stock paint. STOCK is the original's colour, or the colour a
-`tints.txt` in the `textures` folder gives, e.g. `AUTO00 1=#1040e0 2=#ffd000` (first paint
-scheme) and `AUTO00/2 3=#c81010` (second).
+paint scheme with tint layers, one line per tint group they have): Up/Down picks a TINT,
+Left/Right steps through the colours (STOCK, then RED ... BLACK), Esc or Enter closes and saves.
+The car on the screen shows it as you go, and in a race only your car wears it; the other cars
+keep the stock paint. STOCK is the original's colour, or the colour a `tints.txt` in the
+`textures` folder gives, e.g. `AUTO00 1=#1040e0 2=#ffd000` (first paint scheme) and
+`AUTO00/2 3=#c81010` (second).
 
 ### Display, resolution and widescreen
 
 The 3D scene is drawn at the **render size** (OPTIONS > VIDEO > RES, or `--render-size`) and
-then scaled to the window by the graphics card through SDL3 (Direct3D 11 by default;
-`--renderer` picks another). NATIVE draws at the window's own size. Pictures larger than the
-window are averaged down in 2x2 steps (supersampling).
+then scaled to the window by the graphics card through SDL3 (OpenGL by default; `--renderer`
+picks Vulkan, OpenGL ES, SDL's GPU renderer or software). NATIVE draws at the window's own size.
+Pictures larger than the window are averaged down in 2x2 steps (supersampling).
+
+The game runs as a native Wayland program on a Wayland desktop and as an X11 program elsewhere
+(SDL3 picks; `SDL_VIDEO_DRIVER=x11` runs it through XWayland instead).
 
 - **4:3** (default): the original's picture shape, letterboxed in any window.
 - **WIDESCREEN ON** (`--aspect wide`): the picture takes the window's shape with square pixels.
@@ -388,7 +436,8 @@ Every VIDEO setting applies immediately, without a restart.
 
 ### Sound and music
 
-All sound is mixed in software at 44.1 kHz stereo and played through SDL3.
+All sound is mixed in software at 44.1 kHz stereo and played through SDL3, on PipeWire,
+PulseAudio or ALSA, whichever the system runs.
 
 - **Sound effects** are the original's 8-bit 11 kHz samples, played with the original sound
   driver's volume, pitch, pan and looping: engine pitch from the revs, up to three CPU car
@@ -404,7 +453,7 @@ All sound is mixed in software at 44.1 kHz stereo and played through SDL3.
   played in place of the image's. The menu plays track 4, the intro track 3, and the six
   tracks 3, 5, 6, 3, 5, 6.
 - **MIDI music**: the original's MIDI versions (for players without the CD) from
-  `DATA\MUSIC.DAT`, played on an emulated Yamaha OPL3 (the Sound Blaster 16's FM chip,
+  `DATA/MUSIC.DAT`, played on an emulated Yamaha OPL3 (the Sound Blaster 16's FM chip,
   [Nuked-OPL3](https://github.com/tgies/Nuked-OPL3-fast)) driven by a register-for-register
   port of HMI's original OPL3 MIDI driver, so it sounds as the DOS game did on a Sound Blaster.
 - OPTIONS > SOUND: separate **ANNOUNCER, ENGINE (yours), EFFECTS and MUSIC** volumes (0-10),
@@ -429,7 +478,7 @@ All sound is mixed in software at 44.1 kHz stereo and played through SDL3.
   ground). It never feeds back into the driving. Applies at once.
 - **DEFAULTS** puts all bindings back.
 - **Your old keys**: the first time, the keys set in the original's SETUP.EXE
-  (`CONFIG\CONTROLS.CFG`) become each action's first key, with the defaults second.
+  (`CONFIG/CONTROLS.CFG`) become each action's first key, with the defaults second.
 - **Identical handling**: whatever is bound, the game receives its inputs exactly as the
   original's control code produced them (keys at full value with the original's ramps; axes
   through its clamp and dead zone; a brake pedal set directly; the stick as the steering
@@ -443,7 +492,7 @@ All sound is mixed in software at 44.1 kHz stereo and played through SDL3.
   replay, viewable from the records page ("R"). Replays use the original's TV-style trackside
   cameras.
 - Original replays from the DOS game's `REPLAYS` folder play back too, as do its Time Attack
-  ghosts (`MAPn.ATK`).
+  ghosts (`MAPn.ATK`). So do replays recorded with Screamer HD on Windows.
 - `--replay FILE.RPL --track MAPn` plays a replay file from the command line.
 
 ### Menus and options
@@ -453,7 +502,7 @@ The menus are the original's 3D menus, rebuilt. New pages:
 - **OPTIONS > SOUND**: ANNOUNCER, ENGINE, EFFECTS, MUSIC volumes; CD MUSIC / MIDI MUSIC.
 - **OPTIONS > VIDEO**: FULLSCREEN, WIDESCREEN, RES, DISTANCE, DETAIL, RENDER (SOFTWARE/HARDWARE:
   the 3D view drawn by the CPU or on the graphics card with OpenGL); ADVANCED: VSYNC,
-  FPS LIMIT, FAR MODELS (FULL/LOW), MIPMAPS, API (DIRECT3D/OPENGL: how the picture reaches
+  FPS LIMIT, FAR MODELS (FULL/LOW), MIPMAPS, API (SDL/OPENGL: how the picture reaches
   the screen; switching makes the window again), and for the hardware renderer FILTER
   (NEAREST/BILINEAR/TRILINEAR), ANISO (OFF to 16X), AA (OFF/2X/4X/8X), FADE (DITHER/FOG), and
   SCALE (SHARP/PIXEL/SMOOTH: how a picture smaller than the window is enlarged) and TEXTURES
@@ -467,28 +516,30 @@ MID and HI load the high-detail track.
 
 ### Saved files
 
-Everything is kept in `%APPDATA%\ScreamerHD\`:
+Everything is kept in `~/.local/share/ScreamerHD/` (or `$XDG_DATA_HOME/ScreamerHD/`):
 
 | File | Contents |
 |---|---|
 | `CHOICE.DAT` | The original's settings file (car, track, name, records, unlocks, options), with our SOUND and VIDEO settings appended. The DOS game can still read the original part. |
 | `CONTROLS.INI` | Key and controller bindings, rumble, chosen pad (plain text). |
-| `REPLAYS\` | Replays of record races (`REPLAY<track><n>.RPL`). |
+| `REPLAYS/` | Replays of record races (`REPLAY<track><n>.RPL`). |
 | `MAPn.ATK` | Time Attack ghosts, in the original's format. |
+| `GAMEDIR.TXT` | The game folder you picked, if the game had to ask. |
+| `TRACKS/`, `SUNS.TXT` | Track edit mode's changes; the suns placed in photo mode. |
 
-Screenshots (F12) go to `Pictures\Screamer\`. Command-line options override the saved settings
-for that run only.
+Screenshots (F12) go to `~/Pictures/Screamer/` (your desktop's Pictures folder). Command-line
+options override the saved settings for that run only.
 
 ## Command-line switches
 
-`screamer.exe --help` lists them all. Options given on the command line win over the saved
+`screamer --help` lists them all. Options given on the command line win over the saved
 settings for that run.
 
 ### Everyday
 
 | Switch | Meaning |
 |---|---|
-| `--data DIR` | The original game's folder (default: `SCREAMER_DATA`, then a `SCREAMER` folder next to the program, then the program's own folder). |
+| `--data DIR` | The original game's folder (default: `SCREAMER_DATA`, then the places listed in [Installing](#installing)). |
 | `--fullscreen` / `--windowed` | Borderless fullscreen or a window (default: as OPTIONS > VIDEO). |
 | `--size WxH` | Window size. |
 | `--render-size WxH` | Internal resolution of the 3D view (e.g. `1920x1080`). |
@@ -499,10 +550,10 @@ settings for that run.
 | `--view-distance X` | Times the original's draw distance (1-8; 0: no limit; default 2). |
 | `--detail high\|low` | High- or low-detail track files. |
 | `--level N` | Opponent level 0-4 (default 1). |
-| `--renderer NAME` | SDL renderer: `direct3d11`, `direct3d12`, `vulkan`, `opengl`, `software`, `gpu`. |
+| `--renderer NAME` | SDL renderer: `opengl` (default), `opengles2`, `vulkan`, `gpu`, `software`. |
 | `--renderer3d software\|hardware` | The 3D view drawn by the CPU (default) or on the graphics card with OpenGL (OPTIONS > VIDEO > RENDER). |
 | `--video-api sdl\|opengl` | The picture through SDL's renderer (default) or the game's own OpenGL 3.3 context (OPTIONS > VIDEO > ADVANCED > API). |
-| `--textures on\|off\|DIR` | Replacement textures from the `textures` folder beside the program, or from DIR (hardware renderer; OPTIONS > VIDEO > ADVANCED > TEXTURES). |
+| `--textures on\|off\|DIR` | Replacement textures from the `textures` folder (see above), or from DIR (hardware renderer; OPTIONS > VIDEO > ADVANCED > TEXTURES). |
 | `--threads N` | Threads drawing the 3D view (default: all CPU threads). |
 | `--mute` | No sound at all. |
 | `--volumes A,E,F,M` | Announcer, engine, effects, music volumes 0-10. |
@@ -511,7 +562,7 @@ settings for that run.
 | `--music-source cd\|midi\|auto` | CD audio (image or `MUSIC` folder), MIDI on the OPL3, or CD when there is CD audio. |
 | `--audio-filter linear\|nearest` | Smooth or original-style resampling of the effects. |
 | `--replay FILE` | Play back a `.RPL` replay (with `--track` for its track). |
-| `--save-dir DIR` | Keep settings and replays in DIR instead of `%APPDATA%`. |
+| `--save-dir DIR` | Keep settings and replays in DIR instead of `~/.local/share/ScreamerHD`. |
 | `--version`, `--help` | Version / list of options. |
 
 ### Picture tweaks (each restores an original behaviour or tunes ours)
@@ -556,104 +607,177 @@ settings for that run.
 
 ## Untested and known limitations
 
-- **Controllers other than Xbox-style pads are untested.** Only Xbox-layout gamepads have
-  been tried. PlayStation, Switch Pro and other pads that SDL3 recognises should work with the
-  same layout (A = bottom face button, B = right, X = left, Y = top), and wheels, pedals and
-  flight sticks should work through rebinding, but none of these has been tested. Rumble has
-  only been tried on an Xbox pad. Reports are welcome.
-- **Windows 7, 8 and 8.1** should work but are untested.
+- **No packages yet.** There is no distribution package, AppImage or Flatpak, and so no menu
+  entry or icon on the desktop: build it and start `screamer` from its folder (see
+  [Installing](#installing)).
+- **Tested on one setup**: CachyOS with KDE Plasma (Wayland), an AMD Radeon graphics card on
+  Mesa's driver, and the GOG release in a Wine prefix. X11 has only been tried in automated tests
+  and a short start through XWayland. Other distributions, GNOME and other desktops, NVIDIA's driver, Intel
+  graphics and the Steam Deck have not been tried. Reports are welcome.
+- **Only an Xbox 360 pad has been tried on Linux.** PlayStation, Switch Pro and other pads that
+  SDL3 recognises should work with the same layout (A = bottom face button, B = right,
+  X = left, Y = top), and wheels, pedals and flight sticks should work through rebinding, but
+  none of these has been tested. **Rumble** has not been tried on Linux yet.
+- **The folder picker** (shown when the game files are not found) uses your desktop's file dialog
+  through its portal (or `zenity`); it has not been tried on Linux yet. `--data` always works.
+- **Only x86-64**: ARM computers are not supported (the renderer uses x86's SSE2 and AVX2).
 - **Multiplayer** (IPX network and serial link) is not supported; NETWORK GAME shows a notice.
-- **Only Windows** builds are provided. The code uses SDL3 throughout, but other platforms have
-  not been built or tested.
-- **High refresh rates at very high resolutions** depend on the CPU, since the 3D scene is
-  drawn in software. A GPU renderer is planned for a later version.
+- **High refresh rates at very high resolutions** depend on the CPU with the software
+  renderer, since it draws the 3D scene on the CPU; the hardware renderer draws it on the
+  graphics card instead.
 - Some odd-looking things on tracks (seams, small gaps in the scenery) are in the original
   track data and are drawn as the original does.
-- The game files have only been tested with the DOS CD version; the GOG/Steam layout (with
-  `SCREAM.DAT`/`SCREAM.gog` for the music) is supported from their known file names.
+- The game files have been tested with the DOS CD version and the GOG release; the Steam layout
+  (with `SCREAM.DAT`/`SCREAM.gog` for the music) is supported from its known file names.
 
 ## Troubleshooting
 
-- **"Game files not found"**: the folder given (or `SCREAMER` next to `screamer.exe`) must
-  contain `GFX` and `DATA` directly, not in a subfolder.
+Start `screamer` from a terminal: it prints its log there (the game folder it uses, the video
+driver and renderer, each controller as it connects, and the music it found).
+
+- **"Game files not found"**: the folder must contain `GFX` and `DATA` directly, not in a
+  subfolder. Point the game at it with `--data /path/to/Screamer` or `SCREAMER_DATA`. To pick
+  the folder again, delete `~/.local/share/ScreamerHD/GAMEDIR.TXT`.
 - **No music**: the CD music needs the CD image next to the game files, or the ripped tracks
-  in a `MUSIC` folder there, named by CD track number (`02` to `08`). The log (see below) says
-  how many ripped tracks were found. Switch OPTIONS > SOUND to MIDI MUSIC to use the built-in
-  MIDI music instead.
-- **Slow at high resolutions**: lower RES or DISTANCE in OPTIONS > VIDEO, or turn widescreen
-  off. Check that the game uses AVX2 (`screamer.exe --perf` from a command prompt prints
-  timings).
-- **Black screen or display trouble**: try `--renderer opengl` or `--renderer vulkan`, or
-  `--windowed`.
-- **Start over**: delete `%APPDATA%\ScreamerHD\CHOICE.DAT` (settings) and/or
+  in a `MUSIC` folder there, named by CD track number (`02` to `08`). The log says how many
+  ripped tracks were found. Switch OPTIONS > SOUND to MIDI MUSIC to use the built-in MIDI music
+  instead.
+- **No sound or the wrong device**: the game plays on the system's default output. SDL3 can be
+  told which sound system to use: `SDL_AUDIO_DRIVER=pipewire screamer` (or `pulseaudio`,
+  `alsa`).
+- **Slow at high resolutions**: lower RES or DISTANCE in OPTIONS > VIDEO, turn widescreen off,
+  or try RENDER HARDWARE. Check that the game uses AVX2 (`screamer --perf` prints timings).
+- **Black screen or display trouble**: try `--windowed`, `--renderer vulkan`, or the X11 path
+  with `SDL_VIDEO_DRIVER=x11 screamer`. The hardware renderer and API OPENGL need OpenGL 3.3
+  (`glxinfo -B` shows what the driver offers).
+- **A controller is not seen**: the log says `controller connected:` with its name for each
+  one. If yours is not listed, try it in another program (or Steam's controller settings) to
+  see whether the system sees it at all.
+- **Start over**: delete `~/.local/share/ScreamerHD/CHOICE.DAT` (settings) and/or
   `CONTROLS.INI` (bindings).
-- **Log output**: start `screamer.exe` from a command prompt; it prints its log there.
 
 ## Building from source
 
-Requires Windows, Visual Studio 2022 (or its Build Tools) with the C++ workload. CMake, Ninja,
-SDL3 and Nuked-OPL3 are fetched or found automatically.
+You need a C++20 compiler (GCC or Clang), CMake 3.25 or newer, Ninja, Git, the
+OpenGL development files and SDL 3.4 or newer with its development files; Python 3 runs the
+scripts in `tools/`:
 
-```powershell
-.\tools\build.ps1                    # debug build
-.\tools\build.ps1 -Preset release    # optimised build
-.\tools\test.ps1                     # build and run the tests (headless)
-.\tools\run.ps1                      # play
-.\tools\package.ps1                  # the release zip (artifacts\release)
+```bash
+# Arch, CachyOS, Manjaro
+sudo pacman -S --needed base-devel cmake ninja git python sdl3
 ```
 
-For development, put your game files in `SCREAMER\` at the repository root (it is ignored by
-git) or set `SCREAMER_DATA`. Tests that need the game data skip themselves without it.
+```bash
+# Fedora 43 and newer
+sudo dnf install gcc-c++ cmake ninja-build git python3 mesa-libGL-devel SDL3-devel
+```
+
+```bash
+# Ubuntu 26.04 and newer, Debian testing
+sudo apt install build-essential cmake ninja-build git python3 libgl-dev libsdl3-dev
+```
+
+CMake uses the system's SDL3 when it is 3.4 or newer. On a distribution without it (Ubuntu
+24.04, Debian 13), leave SDL3 out: CMake then downloads and builds SDL 3.4.20 itself and puts it
+beside the program. That SDL only gets the video, sound and input backends whose development
+packages are installed: on Ubuntu and Debian the X11, Wayland, OpenGL, ALSA, PulseAudio and
+PipeWire ones (the `ubuntu` job in `.github/workflows/linux.yml` lists them all).
+
+Then, in the source folder:
+
+```bash
+cmake --preset linux-release
+```
+
+```bash
+cmake --build --preset linux-release
+```
+
+```bash
+build/linux-release/bin/screamer
+```
+
+The `bin` folder holds `screamer`, `texextract` and `libopl3.so` (and SDL3's library when CMake
+built it), which find each other wherever the folder is copied. Nuked-OPL3, dr_libs and
+stb_vorbis are downloaded by CMake at the first build.
+
+- **Clang**: the `linux-clang-release` preset (needs `clang`).
+- **Your game folder for the tests**: add `-DSCREAMER_DATA_DIR=/path/to/Screamer` to the first
+  command, or put the game's files in `SCREAMER/` at the repository root (it is ignored by git).
+  Tests that need the game data skip themselves without it.
+- **Build and test in one go**: `cmake --workflow --preset linux-release`.
+- **Compiler flags**: keep `-ffp-contract=off` (set by the build) and do not add `-ffast-math`
+  or `-Ofast` (CMake warns about them): they change the floating-point results, and with them
+  races and replays.
+
+For development, the scripts in `tools/` build, test and run with short preset names (`debug`,
+`release`, `clang-release`, `asan` with the address and undefined-behaviour sanitizers, `v3` for
+x86-64-v3 CPUs):
+
+```bash
+tools/build.py --preset release       # configure if needed, and build
+tools/test.py --preset release        # build and run the tests (the gpu tests need a display: xvfb-run -a)
+tools/run.py --preset release         # play
+tools/render-compare.py --help        # same pictures before and after a renderer change
+```
 
 See [docs/HARNESS.md](docs/HARNESS.md) for the test harness (headless runs, golden images,
-physics comparisons against the original in DOSBox) and
+physics comparisons against the original in DOSBox, the Linux presets and CI) and
 [docs/REVERSING.md](docs/REVERSING.md) for how the original program was reverse engineered.
+The Windows build (Visual Studio 2022, `.\tools\build.ps1`, `.\tools\package.ps1`) and the
+DOSBox and Ghidra scripts are upstream's and run on Windows only; the Linux changes are kept
+apart from the Windows code, but this tree has not been built on Windows yet.
 
 ```
 src/core/        the game: simulation, renderer, sound, menus (no window code)
 src/main.cpp     SDL3 frontend: window, display, audio device, main loop
 src/input.cpp    keyboard, gamepads, joysticks, bindings
-src/tools/       image and physics-trace comparison tools
-tests/           unit, render, smoke and physics tests
-tools/           build, test, run and packaging scripts; DOSBox and Ghidra harness
+src/video/       the OpenGL picture path and hardware renderer
+src/tools/       image and physics-trace comparison tools, texextract
+tests/           unit, render, smoke, gpu and physics tests
+tools/           build, test, run and comparison scripts (Python, and PowerShell for Windows);
+                 DOSBox and Ghidra harness
+packaging/       the program icon
 reference/       symbol map and hashes of the original (never the original files)
 docs/            documentation
 ```
 
 ## FAQ
 
+From Screamer HD's author:
+
 **Q: Why are there still visible seams and gaps?**
 
 A: Graffiti didn't always line things up precisely, and they often cut out
-polygons entirely when they thought they were insignificant to the final presentation. These 
-cracks are also present in the original game, but at the 320x200 and 640x400 resolutions 
-available they were essentially invisible. I've closed the gaps in the roads and made sure the 
-lines on the roads are contiguous as much as possible, but fixing all of it would require 
+polygons entirely when they thought they were insignificant to the final presentation. These
+cracks are also present in the original game, but at the 320x200 and 640x400 resolutions
+available they were essentially invisible. I've closed the gaps in the roads and made sure the
+lines on the roads are contiguous as much as possible, but fixing all of it would require
 modifying the track models themselves.
 
 **Q: Why do the car wheels have no upper portions?**
 
-A: Likely because Graffiti were trying to keep the fill rate as low as possible to keep 
-performance up on 1995 hardware. They were pretty ruthless with their trimming. It also 
-prevented the upper parts of the wheels from clipping through the car body when the car 
+A: Likely because Graffiti were trying to keep the fill rate as low as possible to keep
+performance up on 1995 hardware. They were pretty ruthless with their trimming. It also
+prevented the upper parts of the wheels from clipping through the car body when the car
 leans. Just another shortcut, basically.
 
-**Q: Why when using extended draw distances are buildings and other track objects seemingly 
+**Q: Why when using extended draw distances are buildings and other track objects seemingly
 appearing incomplete?**
 
-A: Again, fill rate. At the native (very short) draw distance those would never be drawn so the 
-player wouldn't see them, and the low resolutions helped disguise any visual anomalies. I 
-recommend using 1.5x to 2x view distance to minimise the undesirable effects while maintaining a 
+A: Again, fill rate. At the native (very short) draw distance those would never be drawn so the
+player wouldn't see them, and the low resolutions helped disguise any visual anomalies. I
+recommend using 1.5x to 2x view distance to minimise the undesirable effects while maintaining a
 reasonable range of vision, but you can go nuts if you want.
 
 **Q: Why are there lots of holes in the geometry off the track?**
 
-A: I'm sure you get it by now but: fill rate. A pixel not drawn is time saved. This is just 
+A: I'm sure you get it by now but: fill rate. A pixel not drawn is time saved. This is just
 how the game was built. Fixing it would require remodelling the tracks.
 
 **Q: Why can I sometimes see objects through the track/scenery?**
 
-A: The game has no depth buffer. It divides the world into cells, determines which faces should 
+A: The game has no depth buffer. It divides the world into cells, determines which faces should
 draw from 16 lookup tables per cell which are selected based on which direction the camera
 is facing. The scene is then renders from back to front (painter's algorithm) This system falls down
 in a few scenarios so they implemented some clever solutions (hacks) to improve the look while
@@ -663,9 +787,11 @@ it didn't really matter. It matters more now.
 **Q: Why only a software renderer?**
 
 A: I was intrigued by how far performance could be pushed with a software rendering solution.
-The answer is: pretty far on modern hardware! I also wanted to focus on it being stable and 
-feature-complete before moving onto changing its visuals significantly. Having said that, the 
+The answer is: pretty far on modern hardware! I also wanted to focus on it being stable and
+feature-complete before moving onto changing its visuals significantly. Having said that, the
 next version is planned to ship with a hardware renderer.
+
+(Since then the hardware renderer has arrived: OPTIONS > VIDEO > RENDER HARDWARE.)
 
 **Q: Was the original software renderer that bad?**
 
@@ -694,14 +820,18 @@ If you are a rights holder and have concerns, please contact the repository owne
 ## Credits and third-party licences
 
 - **Screamer** (1995) was developed by Graffiti and published by Virgin Interactive.
+- **Screamer HD** is by its author at <https://github.com/adelpha/Screamer-HD>; this version
+  adds the Linux port.
 - [SDL3](https://github.com/libsdl-org/SDL), zlib licence: window, graphics, audio and input.
-  Licence in `LICENSES\SDL3.txt`.
 - [Nuked-OPL3-fast](https://github.com/tgies/Nuked-OPL3-fast) by Nuke.YKT and contributors,
-  GNU LGPL 2.1: the OPL3 emulation, shipped as its own `opl3.dll`, which you may replace with
-  your own build. Its licence and the exact source used are in `LICENSES\` and
-  `third_party\Nuked-OPL3-fast\` in the release.
+  GNU LGPL 2.1: the OPL3 emulation, built as its own `libopl3.so`, which you may replace with
+  your own build.
 - [dr_libs](https://github.com/mackron/dr_libs) (dr_mp3, dr_flac, dr_wav) by David Reid, public
-  domain or MIT-0: MP3, FLAC and WAV decoding for the `MUSIC` folder. Licence in
-  `LICENSES\dr_libs.txt`.
+  domain or MIT-0: MP3, FLAC and WAV decoding for the `MUSIC` folder.
 - [stb_vorbis](https://github.com/nothings/stb) by Sean Barrett, public domain or MIT: Ogg
-  Vorbis decoding for the `MUSIC` folder. Licence in `LICENSES\stb_vorbis.txt`.
+  Vorbis decoding for the `MUSIC` folder.
+- The program icon (`packaging/icons/`) is drawn around the `car-sport` icon of
+  [Ionicons](https://ionic.io/ionicons), MIT licence (`packaging/icons/LICENSE-ionicons.txt`).
+
+The licence texts of SDL3, Nuked-OPL3, dr_libs and stb_vorbis come with their source, which
+CMake downloads into `build/<preset>/_deps/` (SDL3's comes with your distribution's package).
