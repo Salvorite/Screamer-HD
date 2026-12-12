@@ -112,7 +112,8 @@ cmake --workflow --preset linux-release           # configure, build and test in
 
 | `--preset` | CMake preset | |
 |---|---|---|
-| `debug`, `release`, `dist` | `linux-debug`, `linux-release`, `linux-dist` | GCC; `dist` has no game folder compiled in |
+| `debug`, `release` | `linux-debug`, `linux-release` | GCC |
+| `dist` | `linux-dist` | the release package (`tools/appimage.py`): no game folder or build paths compiled in, SDL3 built from the pinned release and shipped, libstdc++ linked in, libGL.so.1, install prefix `/usr` |
 | `clang-debug`, `clang-release` | `linux-clang-debug`, `linux-clang-release` | Clang |
 | `asan` | `linux-asan` | GCC debug build with AddressSanitizer, UndefinedBehaviorSanitizer (any finding fails the test) and LeakSanitizer. `tests/lsan.supp` leaves out Mesa's one-time allocations: SDL loads its OpenGL drivers even for headless runs and unloads them before the leak check. |
 | `v3` | `linux-v3` | release build for x86-64-v3 CPUs (AVX2, FMA): must give the same results and pictures as the others |
@@ -128,9 +129,37 @@ Settings, ghosts and replays go to `~/.local/share/ScreamerHD/`. `--headless` ru
 `gpu` tests need OpenGL 3.3 and a display: a desktop session (Wayland or X11; the window is never shown),
 or `xvfb-run -a tools/test.py` on a machine without one (Mesa's software OpenGL, llvmpipe).
 
+### The AppImage
+
+`tools/appimage.py` makes `artifacts/appimage/ScreamerHD-<version>-x86_64.AppImage`, as `package.ps1`
+makes the Windows zip: it builds the `dist` preset, runs the tests on those binaries (in Xvfb on a machine
+without a display: `xvfb-run -a tools/appimage.py`), installs them (`cmake --install`, rules in
+`cmake/InstallLinux.cmake`) into `artifacts/appimage/AppDir` with `packaging/linux/AppRun`, and checks the
+AppDir before packing it with [appimagetool](https://github.com/AppImage/appimagetool) (`--appimagetool`,
+or on `PATH`; `--appdir-only` stops before):
+
+- only the files it lists may be in it: the programs, `lib/screamer-hd/` (libopl3.so, SDL3), the desktop
+  file, icons and AppStream data (`packaging/`), README and licences. A player's files (CHOICE.DAT,
+  CONTROLS.INI, replays, ghosts, track edits, textures) and the game's are never packaged: the program
+  starts from its built-in defaults and the player's own copy of the game;
+- no binary needs a library it does not bring other than libc, libm and libGL, nor libstdc++, nor a newer
+  glibc than `--max-glibc`;
+- no file holds the source folder's or the home folder's path.
+
+The glibc a build needs is that of the system it is built on, so releases are built on the oldest one they
+are for: CI builds on Ubuntu 22.04 (glibc 2.35, GCC 12). In the AppImage, "beside the program" (a `SCREAMER`
+folder, `textures`) means beside the `.AppImage` file (`program_dir` in `core/gamedata.h`), and
+`./ScreamerHD-...AppImage texextract` runs texextract.
+
+### CI
+
 CI (`.github/workflows/linux.yml`) runs `tools/test.py` in Xvfb on llvmpipe: in an Arch Linux container
 with each of `release`, `clang-release`, `asan` and `v3`, and on Ubuntu 24.04 with its GCC and SDL3 built
-from source. The DOSBox, Ghidra and packaging scripts are for Windows only so far.
+from source. It builds the AppImage in an Ubuntu 22.04 container (appimagetool and the AppImage runtime
+pinned by version and checksum), keeps it for 14 days as the run's artifact, and starts it on Ubuntu 22.04
+and 24.04, Debian 12, Fedora, Arch and openSUSE Tumbleweed (both picture paths, and texextract), and once
+with FUSE as a user starts it, with a game folder beside it. The DOSBox and Ghidra scripts are for Windows
+only so far.
 
 ## Test types
 

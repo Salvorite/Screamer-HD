@@ -12,7 +12,7 @@ the same as with the Windows version of Screamer HD.
 > or Steam release). This is an unofficial fan project, not affiliated with or endorsed by the
 > owners of Screamer. No licence is granted; see the [disclaimer](#disclaimer).
 
-Version **1.1** · Linux on 64-bit x86 (x86-64) · Wayland and X11 · built on [SDL3](https://libsdl.org)
+Version **1.1** · Linux on 64-bit x86 (x86-64) · one AppImage for every distribution · Wayland and X11 · built on [SDL3](https://libsdl.org)
 
 # Screenshots
 <p align="center">
@@ -57,9 +57,10 @@ Version **1.1** · Linux on 64-bit x86 (x86-64) · Wayland and X11 · built on [
 - **Identical driving**: physics, collisions, CPU cars and the original's 100 Hz frame clock
   are reproduced bit for bit and checked against recordings of the DOS game. Original `.RPL`
   replays play back exactly, and a replay plays out the same on Linux and on Windows.
-- **A native Linux program**: Wayland or X11, PipeWire, PulseAudio or ALSA, settings in
-  `~/.local/share`, and it finds your copy of Screamer by itself in Steam libraries, Wine,
-  Heroic, Lutris and Bottles prefixes and `~/Games`.
+- **A native Linux program**: one AppImage that runs on any distribution from 2022 on, nothing to
+  install. Wayland or X11, PipeWire, PulseAudio or ALSA, settings in `~/.local/share`, and it finds
+  your copy of Screamer by itself in Steam libraries, Wine, Heroic, Lutris and Bottles prefixes
+  and `~/Games`.
 - **Any resolution**: from the original 320x200 up to 8K, or the window's own size, with the
   original's high-resolution (640x400) menus and HUD from 400 lines up.
 - **Widescreen**: 16:10, 16:9, 21:9, 32:9 and anything in between. Races show more to the
@@ -89,14 +90,14 @@ Version **1.1** · Linux on 64-bit x86 (x86-64) · Wayland and X11 · built on [
 
 | | Minimum | Notes |
 |---|---|---|
-| OS | **64-bit x86 Linux** with a Wayland or X11 desktop | Made and tested on CachyOS (Arch-based) with KDE Plasma on Wayland; other distributions should work (see [untested](#untested-and-known-limitations)). ARM (Raspberry Pi, Apple Silicon with Asahi, Snapdragon) is not supported: the renderer is written for x86's SSE2 and AVX2. |
+| OS | **64-bit x86 Linux** with glibc 2.35 or newer and a Wayland or X11 desktop | Ubuntu 22.04, Linux Mint 21, Debian 12, Fedora 36 and anything newer, Arch and its relatives. Made on CachyOS (Arch-based) with KDE Plasma on Wayland; see [untested](#untested-and-known-limitations) for what else has been tried. ARM (Raspberry Pi, Apple Silicon with Asahi, Snapdragon) is not supported: the renderer is written for x86's SSE2 and AVX2. |
 | CPU | **Any x86-64 (64-bit) processor** | Every 64-bit x86 CPU has **SSE2**, which is all the game needs. |
 | CPU extensions | **AVX2 optional** | With AVX2 (Intel Haswell / 2013 and later, AMD Excavator / Zen and later) the renderer's pixel filler processes 8 pixels at a time instead of 4, which makes high resolutions noticeably faster. The picture is exactly the same either way; AVX2 is detected at start-up. |
 | Cores | 2 or more recommended | The 3D view is drawn on every CPU thread. The game logic itself is tiny. |
 | Graphics | Any graphics driver with OpenGL or Vulkan (Mesa, or NVIDIA's) | With the software renderer (default) the CPU draws the 3D scene and the graphics card only scales and shows it. The hardware renderer and the OPENGL picture path need OpenGL 3.3. |
 | Sound | PipeWire, PulseAudio or ALSA | Through SDL3, whichever your system runs. Optional (`--mute`). |
-| Libraries | SDL 3.4 or newer | From your distribution when it has it; otherwise the build makes its own copy. |
-| Disk | About 10 MB for the program | Plus your Screamer install, and its CD image or ripped music tracks if you want CD music. Building it takes about 300 MB. |
+| Libraries | None to install | The AppImage brings SDL3 and the rest; OpenGL comes with every desktop. Starting an AppImage needs FUSE, which most distributions have (see [Troubleshooting](#troubleshooting) if not). To build from source: SDL 3.4 or newer, from your distribution or built with the game. |
+| Disk | About 4 MB (the AppImage) | Plus your Screamer install, and its CD image or ripped music tracks if you want CD music. Building from source takes about 300 MB. |
 | Game | **Your own copy of Screamer** | DOS CD (full install), GOG or Steam. |
 
 As a rough guide, 1080p at 60+ fps works on any recent quad-core CPU; 4K at high refresh rates
@@ -106,19 +107,25 @@ because the game always steps at its own fixed rate.
 
 ## Installing
 
-1. **Build it.** There are no ready-made Linux packages yet. Building takes a minute or two on a
-   recent PC: install the packages and run the three commands in
-   [Building from source](#building-from-source). The program is then
-   `build/linux-release/bin/screamer`. It runs from there, or copy `screamer`, `texextract`,
-   `libopl3.so` and, if it is there, `libSDL3.so*` from that folder to any folder you like (the
-   program finds the libraries beside it).
+1. **Get the AppImage**, `ScreamerHD-1.1-x86_64.AppImage`, and put it anywhere, for example in
+   `~/Applications`. Make it executable: in the file manager, Properties > Permissions >
+   "Allow executing file as program", or in a terminal:
+
+   ```bash
+   chmod +x ScreamerHD-1.1-x86_64.AppImage
+   ```
+
+   There is no release to download yet: make it yourself with `tools/appimage.py` (see
+   [Building from source](#building-from-source)), or build the program and run it from the
+   build folder.
 2. **Have your Screamer files somewhere.** The game looks for them by itself, so usually there is
    nothing to do. It takes the first folder holding the game's `GFX` and `DATA` folders, in this
    order:
    - the folder given with `--data DIR`, or in the environment variable `SCREAMER_DATA`;
    - in a build made from source: the `SCREAMER` folder in the source folder (or the folder given
      to CMake with `-DSCREAMER_DATA_DIR=`);
-   - a `SCREAMER` folder beside the program, or the program's own folder;
+   - a `SCREAMER` folder beside the program (beside the `.AppImage` file), or the program's own
+     folder (the AppImage put into the game's folder);
    - the folder you picked when the game last asked (kept in `~/.local/share/ScreamerHD/GAMEDIR.TXT`),
      or `~/.local/share/ScreamerHD/SCREAMER`;
    - **Steam**: every Steam library (native Steam, Flatpak and Snap), in `steamapps/common`;
@@ -171,7 +178,12 @@ because the game always steps at its own fixed rate.
      CD music automatically.
    - **Steam**: install it through Steam as usual; its folder in the Steam library is found by
      itself.
-3. **Run `screamer`.** The intro demo plays, then the main menu.
+3. **Start it**: double-click the AppImage, or run `./ScreamerHD-1.1-x86_64.AppImage` in a terminal (then you
+   also see its log). The intro demo plays, then the main menu.
+
+   For an entry in the desktop's menu, with the icon, let an AppImage manager such as
+   [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) or AppImageLauncher take the
+   AppImage in; it reads the desktop entry and icon inside it.
 
 Nothing is written into the game's folder: settings, controls and replays go to
 `~/.local/share/ScreamerHD/` (`$XDG_DATA_HOME/ScreamerHD/` if you have set that; see
@@ -179,7 +191,8 @@ Nothing is written into the game's folder: settings, controls and replays go to
 records, unlocked cars and tracks) and `CONFIG/CONTROLS.CFG` (keys) are taken over from the
 game's folder.
 
-To uninstall, delete the program's folder and `~/.local/share/ScreamerHD`.
+To uninstall, delete the AppImage and `~/.local/share/ScreamerHD` (and the menu entry with the
+AppImage manager, if you made one).
 
 ## Default controls
 
@@ -354,9 +367,10 @@ anti-aliasing, fog, replacement textures, reflections and soft shadows. It needs
 With the hardware renderer, any texture of the game can be replaced by a full-colour PNG, at
 the original size or any whole multiple of it (4x, 8x ...):
 
-1. Run `texextract` (beside `screamer`) once. It writes every texture of the game to a
-   `textures_original` folder beside the program (or to `~/.local/share/ScreamerHD/textures_original`
-   when the program's folder cannot be written), sorted into `cars/AUTO00` ... (named after the
+1. Run `texextract` once: with the AppImage, `./ScreamerHD-1.1-x86_64.AppImage texextract` (in a build folder,
+   `texextract` beside `screamer`). It writes every texture of the game to a `textures_original`
+   folder beside the program, that is beside the AppImage (or to
+   `~/.local/share/ScreamerHD/textures_original` when that folder cannot be written), sorted into `cars/AUTO00` ... (named after the
    model part and face using them: `MV_mauto` is the body, `fauto` / `rauto` the front and back,
    the short ones the wheels; `_paint1` / `_paint2`: the car's first or second paint scheme, as
    the two cars of each model wear them), `objects/...` (smoke, shadows, the moving scenery) and
@@ -364,7 +378,7 @@ the original size or any whole multiple of it (4x, 8x ...):
    the low-detail tracks have of their own), plus `textures.csv` listing each texture's size,
    type and what uses it.
 2. Copy the ones you want to change into a `textures` folder (any subfolders) and edit them. The
-   game reads `textures` beside the program if there is one, else `~/.local/share/ScreamerHD/textures`
+   game reads `textures` beside the program (the AppImage) if there is one, else `~/.local/share/ScreamerHD/textures`
    (the log says which). Keep the `_<12 hex digits>` part of the file name: it names the
    texture, and `_f<N>` right after it a frame of an animated one and every frame showing the
    same picture (a car's 8 frames are mostly two pictures, one per paint scheme; a file without
@@ -532,8 +546,8 @@ options override the saved settings for that run only.
 
 ## Command-line switches
 
-`screamer --help` lists them all. Options given on the command line win over the saved
-settings for that run.
+`./ScreamerHD-1.1-x86_64.AppImage --help` (or `screamer --help` in a build) lists them all. Options given on the
+command line win over the saved settings for that run.
 
 ### Everyday
 
@@ -607,13 +621,15 @@ settings for that run.
 
 ## Untested and known limitations
 
-- **No packages yet.** There is no distribution package, AppImage or Flatpak, and so no menu
-  entry or icon on the desktop: build it and start `screamer` from its folder (see
-  [Installing](#installing)).
-- **Tested on one setup**: CachyOS with KDE Plasma (Wayland), an AMD Radeon graphics card on
-  Mesa's driver, and the GOG release in a Wine prefix. X11 has only been tried in automated tests
-  and a short start through XWayland. Other distributions, GNOME and other desktops, NVIDIA's driver, Intel
+- **Played on one setup**: CachyOS with KDE Plasma (Wayland), an AMD Radeon graphics card on
+  Mesa's driver, and the GOG release in a Wine prefix. The AppImage has been started on Ubuntu
+  22.04 and 24.04, Debian 12, Fedora, Arch and openSUSE Tumbleweed, but only in automated tests
+  (no desktop, Mesa's software OpenGL in a virtual X display). X11 has only been tried in those
+  tests and a short start through XWayland. GNOME and other desktops, NVIDIA's driver, Intel
   graphics and the Steam Deck have not been tried. Reports are welcome.
+- **No Flatpak or distribution packages**, only the AppImage. Its window icon shows on X11 and on
+  Wayland desktops that support window icons (KDE Plasma); elsewhere the icon comes from the menu
+  entry an AppImage manager makes.
 - **Only an Xbox 360 pad has been tried on Linux.** PlayStation, Switch Pro and other pads that
   SDL3 recognises should work with the same layout (A = bottom face button, B = right,
   X = left, Y = top), and wheels, pedals and flight sticks should work through rebinding, but
@@ -632,8 +648,12 @@ settings for that run.
 
 ## Troubleshooting
 
-Start `screamer` from a terminal: it prints its log there (the game folder it uses, the video
-driver and renderer, each controller as it connects, and the music it found).
+Start the game from a terminal (`./ScreamerHD-1.1-x86_64.AppImage`): it prints its log there (the game folder it
+uses, the video driver and renderer, each controller as it connects, and the music it found).
+
+- **The AppImage does not start**: check that it is executable (`chmod +x`). If it says it cannot
+  mount itself, FUSE is missing: install your distribution's `fuse3` package (`fuse` on Arch), or
+  start it with `./ScreamerHD-1.1-x86_64.AppImage --appimage-extract-and-run`, which unpacks it each time instead.
 
 - **"Game files not found"**: the folder must contain `GFX` and `DATA` directly, not in a
   subfolder. Point the game at it with `--data /path/to/Screamer` or `SCREAMER_DATA`. To pick
@@ -643,12 +663,12 @@ driver and renderer, each controller as it connects, and the music it found).
   ripped tracks were found. Switch OPTIONS > SOUND to MIDI MUSIC to use the built-in MIDI music
   instead.
 - **No sound or the wrong device**: the game plays on the system's default output. SDL3 can be
-  told which sound system to use: `SDL_AUDIO_DRIVER=pipewire screamer` (or `pulseaudio`,
+  told which sound system to use: `SDL_AUDIO_DRIVER=pipewire ./ScreamerHD-1.1-x86_64.AppImage` (or `pulseaudio`,
   `alsa`).
 - **Slow at high resolutions**: lower RES or DISTANCE in OPTIONS > VIDEO, turn widescreen off,
-  or try RENDER HARDWARE. Check that the game uses AVX2 (`screamer --perf` prints timings).
+  or try RENDER HARDWARE. Check that the game uses AVX2 (`./ScreamerHD-1.1-x86_64.AppImage --perf` prints timings).
 - **Black screen or display trouble**: try `--windowed`, `--renderer vulkan`, or the X11 path
-  with `SDL_VIDEO_DRIVER=x11 screamer`. The hardware renderer and API OPENGL need OpenGL 3.3
+  with `SDL_VIDEO_DRIVER=x11 ./ScreamerHD-1.1-x86_64.AppImage`. The hardware renderer and API OPENGL need OpenGL 3.3
   (`glxinfo -B` shows what the driver offers).
 - **A controller is not seen**: the log says `controller connected:` with its name for each
   one. If yours is not listed, try it in another program (or Steam's controller settings) to
@@ -709,6 +729,26 @@ stb_vorbis are downloaded by CMake at the first build.
 - **Compiler flags**: keep `-ffp-contract=off` (set by the build) and do not add `-ffast-math`
   or `-Ofast` (CMake warns about them): they change the floating-point results, and with them
   races and replays.
+- **Distribution packages**: configure with `-DSCREAMER_DATA_DIR=` (empty: no game folder of the
+  build machine compiled in); `cmake --install build/linux-release --prefix /usr` then puts the
+  programs in `bin`, their libraries in `lib/screamer-hd`, and the desktop entry, icons, AppStream
+  data (`io.github.adelpha.ScreamerHD`) and licences under `share`.
+
+### The AppImage
+
+```bash
+xvfb-run -a tools/appimage.py --appimagetool /path/to/appimagetool-x86_64.AppImage
+```
+
+makes `artifacts/appimage/ScreamerHD-1.1-x86_64.AppImage`. It builds the `linux-dist` preset (SDL3
+built from its pinned release and packed in, the C++ runtime linked in), runs the tests on those
+binaries (`xvfb-run -a` for the ones that need a display), and checks what goes in before packing:
+only the programs, their libraries, the desktop entry, icons, README and licences. Never the game's
+files and never a player's (settings, controls, replays, ghosts, track edits, textures): the
+AppImage starts from the game's built-in defaults. It needs
+[appimagetool](https://github.com/AppImage/appimagetool/releases); `--appdir-only` stops before
+packing. An AppImage runs on systems with the glibc it was built with or newer, so build releases on
+the oldest system they are for: the CI builds them on Ubuntu 22.04 (glibc 2.35).
 
 For development, the scripts in `tools/` build, test and run with short preset names (`debug`,
 `release`, `clang-release`, `asan` with the address and undefined-behaviour sanitizers, `v3` for
@@ -737,7 +777,8 @@ src/tools/       image and physics-trace comparison tools, texextract
 tests/           unit, render, smoke, gpu and physics tests
 tools/           build, test, run and comparison scripts (Python, and PowerShell for Windows);
                  DOSBox and Ghidra harness
-packaging/       the program icon
+packaging/       the program icon; the desktop entry, AppStream data and AppRun (linux/)
+cmake/           dependencies; Linux install rules
 reference/       symbol map and hashes of the original (never the original files)
 docs/            documentation
 ```
@@ -833,5 +874,8 @@ If you are a rights holder and have concerns, please contact the repository owne
 - The program icon (`packaging/icons/`) is drawn around the `car-sport` icon of
   [Ionicons](https://ionic.io/ionicons), MIT licence (`packaging/icons/LICENSE-ionicons.txt`).
 
-The licence texts of SDL3, Nuked-OPL3, dr_libs and stb_vorbis come with their source, which
-CMake downloads into `build/<preset>/_deps/` (SDL3's comes with your distribution's package).
+The AppImage holds these licences in `usr/share/doc/screamer-hd/LICENSES/`, and the exact source of
+its `libopl3.so` in `usr/share/doc/screamer-hd/third_party/Nuked-OPL3-fast/` (`--appimage-extract`
+unpacks it; the library is in `usr/lib/screamer-hd/`, to be replaced with your own build if you
+like). For builds from source, they come with the source that CMake downloads into
+`build/<preset>/_deps/` (SDL3's with your distribution's package).

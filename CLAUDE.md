@@ -33,6 +33,7 @@ disassembly dumps, or Ghidra projects to git. Hashes, notes and our own code are
 - Linux: `tools/build.py`, `tools/test.py`, `tools/run.py` (and `update-golden.py`, `render-compare.py`,
   `render-bench.py`) with `--preset debug|release|dist|clang-debug|clang-release|asan|v3`; the gpu tests
   without a display: `xvfb-run -a tools/test.py`. Keep `-ffp-contract=off` (see docs/HARNESS.md, Linux).
+  Package: `tools/appimage.py` (AppImage; checks that no player's or game files go in).
 
 Full details: docs/HARNESS.md.
 
