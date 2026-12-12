@@ -182,8 +182,8 @@ because the game always steps at its own fixed rate.
    also see its log). The intro demo plays, then the main menu.
 
    For an entry in the desktop's menu, with the icon, let an AppImage manager such as
-   [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) or AppImageLauncher take the
-   AppImage in; it reads the desktop entry and icon inside it.
+   [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever), CachyOS's package installer or
+   AppImageLauncher take the AppImage in; it reads the desktop entry and icon inside it.
 
 Nothing is written into the game's folder: settings, controls and replays go to
 `~/.local/share/ScreamerHD/` (`$XDG_DATA_HOME/ScreamerHD/` if you have set that; see
@@ -622,20 +622,24 @@ command line win over the saved settings for that run.
 ## Untested and known limitations
 
 - **Played on one setup**: CachyOS with KDE Plasma (Wayland), an AMD Radeon graphics card on
-  Mesa's driver, and the GOG release in a Wine prefix. The AppImage has been started on Ubuntu
-  22.04 and 24.04, Debian 12, Fedora, Arch and openSUSE Tumbleweed, but only in automated tests
-  (no desktop, Mesa's software OpenGL in a virtual X display). X11 has only been tried in those
-  tests and a short start through XWayland. GNOME and other desktops, NVIDIA's driver, Intel
-  graphics and the Steam Deck have not been tried. Reports are welcome.
-- **No Flatpak or distribution packages**, only the AppImage. It sets its window icon, which X11
-  and Wayland desktops with window icons (KDE Plasma) should show; elsewhere the icon comes from
-  the menu entry an AppImage manager makes. Neither has been tried on a desktop yet.
+  Mesa's driver, and the GOG release in a Wine prefix. There the AppImage was installed with
+  CachyOS's package installer (which works like Gear Lever): its menu entry and icon, the window's
+  icon in the taskbar, the game folder search, the folder picker and rumble all work. Elsewhere
+  the AppImage has been started on Ubuntu 22.04 and 24.04, Debian 12, Fedora, Arch and openSUSE
+  Tumbleweed, but only in automated tests (no desktop, Mesa's software OpenGL in a virtual X
+  display). X11 has only been tried in those tests and a short start through XWayland. GNOME and
+  other desktops, NVIDIA's driver, Intel graphics and the Steam Deck have not been tried. Reports
+  are welcome.
+- **No Flatpak or distribution packages**, only the AppImage. It sets its own window icon, which
+  KDE Plasma shows; desktops without window icons take it from the menu entry an AppImage manager
+  makes.
 - **Only an Xbox 360 pad has been tried on Linux.** PlayStation, Switch Pro and other pads that
   SDL3 recognises should work with the same layout (A = bottom face button, B = right,
   X = left, Y = top), and wheels, pedals and flight sticks should work through rebinding, but
-  none of these has been tested. **Rumble** has not been tried on Linux yet.
+  none of these has been tested. **Rumble** works on the Xbox 360 pad.
 - **The folder picker** (shown when the game files are not found) uses your desktop's file dialog
-  through its portal (or `zenity`); it has not been tried on Linux yet. `--data` always works.
+  through its portal (or `zenity`). It works on KDE Plasma; other desktops have not been tried.
+  `--data` always works.
 - **Only x86-64**: ARM computers are not supported (the renderer uses x86's SSE2 and AVX2).
 - **Multiplayer** (IPX network and serial link) is not supported; NETWORK GAME shows a notice.
 - **High refresh rates at very high resolutions** depend on the CPU with the software
