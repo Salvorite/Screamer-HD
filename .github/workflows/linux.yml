@@ -1,0 +1,187 @@
+name: linux
+
+# Builds and tests on Linux. Game data is never in the repository, so the tests that need it
+# skip themselves; the gpu tests run on Mesa's software OpenGL (llvmpipe) in a virtual X display.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arch:
+    # A rolling distribution with SDL 3.4 packaged: GCC and Clang, the sanitizers, and the
+    # x86-64-v3 build that must give the same pictures as the others.
+    name: Arch Linux, ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [release, clang-release, asan, v3]
+    steps:
+      - name: Install packages
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja python sdl3 mesa xorg-server-xvfb
+          if [[ "${{ matrix.preset }}" == clang-* ]]; then pacman -S --noconfirm --needed clang; fi
+      - uses: actions/checkout@v7
+      - name: Build and test
+        run: xvfb-run -a python tools/test.py --preset ${{ matrix.preset }}
+      - name: Upload test output on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-output-arch-${{ matrix.preset }}
+          path: build/*/test-output
+
+  ubuntu:
+    # An LTS distribution: its own (older) GCC, and SDL3 built from the pinned release, as a
+    # release package built on an older system would have it.
+    name: Ubuntu 24.04, GCC 13, SDL3 from source
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build xvfb xauth libgl1-mesa-dri \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+            libwayland-dev libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev
+      - uses: actions/checkout@v7
+      - name: Build and test
+        run: xvfb-run -a python3 tools/test.py --preset release
+      - name: Check the built SDL3 is the one beside the program
+        run: |
+          ldd build/linux-release/bin/screamer | grep -E 'SDL3|opl3'
+          ldd build/linux-release/bin/screamer | grep -q "$PWD/build/linux-release/bin/libSDL3.so"
+      - name: Upload test output on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-output-ubuntu
+          path: build/*/test-output
+
+  appimage:
+    # The release package (tools/appimage.py): built on Ubuntu 22.04, the oldest system it is for
+    # (glibc 2.35), with SDL3 built from the pinned release with all of its backends, and the
+    # tests run on exactly the binaries that go in.
+    name: AppImage, built on Ubuntu 22.04
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git file binutils gcc-12 g++-12 make ninja-build python3 python3-pip \
+            xvfb xauth libgl1-mesa-dri desktop-file-utils appstream \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+            libwayland-dev libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev \
+            libudev-dev libusb-1.0-0-dev
+          ln -s /usr/bin/gcc-12 /usr/local/bin/gcc
+          ln -s /usr/bin/g++-12 /usr/local/bin/g++
+          # (Ubuntu 22.04's CMake 3.22 is older than the presets need)
+          python3 -m pip install --no-cache-dir "cmake>=3.25,<4"
+      - uses: actions/checkout@v7
+      - name: Get appimagetool and the AppImage runtime (pinned releases, checked)
+        run: |
+          curl -fsSL -o /usr/local/bin/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  /usr/local/bin/appimagetool" | sha256sum -c
+          chmod +x /usr/local/bin/appimagetool
+          curl -fsSL -o /opt/runtime-x86_64 \
+            https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  /opt/runtime-x86_64" | sha256sum -c
+      - name: Build, test, check and pack
+        run: xvfb-run -a python3 tools/appimage.py --runtime-file /opt/runtime-x86_64 --max-glibc 2.35
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ScreamerHD-AppImage
+          path: artifacts/appimage/ScreamerHD-*-x86_64.AppImage*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload test output on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-output-appimage
+          path: build/*/test-output
+
+  appimage-run:
+    # The AppImage on other distributions, as they come (no build tools, no SDL): it starts, finds
+    # OpenGL, draws through SDL's renderer and through its own OpenGL 3.3 path, and runs texextract.
+    # Containers have no FUSE, so it unpacks itself (APPIMAGE_EXTRACT_AND_RUN).
+    name: AppImage on ${{ matrix.image }}
+    needs: appimage
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ubuntu:22.04, debian:12, ubuntu:24.04, fedora:latest, archlinux:latest, opensuse/tumbleweed:latest]
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: 1
+    steps:
+      - name: Install a virtual display and Mesa
+        run: |
+          case "${{ matrix.image }}" in
+            ubuntu*|debian*) apt-get update
+                             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri ;;
+            fedora*)         dnf install -y xorg-x11-server-Xvfb xorg-x11-xauth mesa-dri-drivers mesa-libGL which ;;
+            archlinux*)      pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth mesa ;;
+            opensuse*)       zypper --non-interactive install xvfb-run Mesa-dri Mesa-libGL1 ;;
+          esac
+      - uses: actions/download-artifact@v8
+        with:
+          name: ScreamerHD-AppImage
+      - name: Run it
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c ScreamerHD-*-x86_64.AppImage.sha256
+          app=$(ls ScreamerHD-*-x86_64.AppImage)
+          chmod +x "$app"
+          "./$app" --version
+          for api in sdl opengl; do
+            # (a 24-bit screen, as desktops have: some xvfb-run default to 8 bits, which SDL refuses)
+            xvfb-run -a -s "-screen 0 1280x1024x24" "./$app" --hidden --mute --video-api $api --scene testpattern --frames 30 \
+              --screenshot "shot-$api.png" 2>&1 | tee "run-$api.log"
+            grep -q 'video driver: x11' "run-$api.log"
+            grep -q 'frames=30' "run-$api.log"
+            test -s "shot-$api.png"
+          done
+          # (texextract's usage ends with exit code 2)
+          out=$("./$app" texextract --help 2>&1 || true)
+          grep -q 'usage: texextract' <<<"$out"
+
+  appimage-fuse:
+    # The AppImage as a user starts it: mounted with FUSE (the runner itself, not a container),
+    # and "beside the program" is beside the .AppImage file, where a SCREAMER folder is found.
+    name: AppImage with FUSE, game folder beside it
+    needs: appimage
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri fuse3
+      - uses: actions/download-artifact@v8
+        with:
+          name: ScreamerHD-AppImage
+      - name: Run it
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=$(ls ScreamerHD-*-x86_64.AppImage)
+          chmod +x "$app"
+          mkdir -p SCREAMER/GFX SCREAMER/DATA  # (only what the search looks for)
+          xvfb-run -a "./$app" --hidden --mute --scene testpattern --frames 10 2>&1 | tee run.log
+          grep -q "game data: $PWD/SCREAMER" run.log
+          grep -q 'frames=10' run.log

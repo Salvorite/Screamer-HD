@@ -27,9 +27,9 @@ struct Stat;
 struct Node {
     const char* name;
     Stat* stat = nullptr;  // (found the first time)
-    std::string path;
+    std::string path{};
     Node* parent = nullptr;
-    std::vector<std::unique_ptr<Node>> children;
+    std::vector<std::unique_ptr<Node>> children{};
     std::atomic<uint64_t> ns{0};   // since the last frame
     std::atomic<uint32_t> calls{0};
 };
@@ -99,8 +99,7 @@ uint64_t g_waited = 0;
 std::deque<std::vector<Event>> g_trace_frames;
 std::vector<Event> g_frame_events;
 std::vector<Event> g_gpu_events;
-uint64_t g_frames = 0, g_steps = 0, g_recent_frames = 0, g_recent_steps = 0, g_last_frame = 0, g_since = 0, g_recent_worst = 0, g_recent_ns = 0;
-double g_total_ns = 0;
+uint64_t g_recent_frames = 0, g_recent_steps = 0, g_last_frame = 0, g_recent_worst = 0, g_recent_ns = 0;
 std::vector<float> g_graph, g_graph_gpu;  // the overlay's frame times, ms
 uint64_t g_half_since = 0;
 double g_gpu_ms = 0;
@@ -168,7 +167,7 @@ uint64_t now_ns() {
 void enable(bool trace) {
     this_thread();  // (the main thread is number 0)
     g_trace = g_trace || trace;
-    if (!g_on.exchange(true)) g_since = now_ns();
+    g_on = true;
 }
 
 void reset() {
@@ -180,9 +179,7 @@ void reset() {
         s.recent_frames = s.half_frames = 0;
     }
     g_trace_frames.clear();
-    g_frames = g_steps = g_recent_frames = g_recent_steps = g_recent_worst = g_recent_ns = 0;
-    g_total_ns = 0;
-    g_since = now_ns();
+    g_recent_frames = g_recent_steps = g_recent_worst = g_recent_ns = 0;
 }
 
 void Zone::begin() {
@@ -271,15 +268,10 @@ void frame_done(bool stepped) {
     const uint64_t now = now_ns();
     if (g_last_frame) {
         const uint64_t ns = now - g_last_frame;
-        g_total_ns += double(ns);
         g_recent_ns += ns;
         g_recent_worst = std::max(g_recent_worst, ns);
-        ++g_frames;
         ++g_recent_frames;
-        if (stepped) {
-            ++g_steps;
-            ++g_recent_steps;
-        }
+        if (stepped) ++g_recent_steps;
         static Stat* frame_stat = nullptr;
         static Stat* section_stat[kCount]{};
         if (!frame_stat) {

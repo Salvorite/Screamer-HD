@@ -468,7 +468,11 @@ void weld_road_joints(Track& t, double reach) {
                 if (dist < near * near) matches.push_back({dist, i, j});
             }
         }
-        std::sort(matches.begin(), matches.end(), [](const Match& x, const Match& y) { return x.dist < y.dist; });
+        // (equal distances are common: the corners' order decides between them, the same with every
+        // library's sort; it makes no difference to any of the tracks' welds as it is)
+        std::sort(matches.begin(), matches.end(), [](const Match& x, const Match& y) {
+            return x.dist != y.dist ? x.dist < y.dist : x.a != y.a ? x.a < y.a : x.b < y.b;
+        });
         for (const Match& m : matches) {
             if (taken[size_t(m.a)] || taken[size_t(m.b)]) continue;
             taken[size_t(m.a)] = taken[size_t(m.b)] = 1;

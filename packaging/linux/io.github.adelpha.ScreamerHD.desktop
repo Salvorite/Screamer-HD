@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Screamer HD
+GenericName=Racing Game
+Comment=The 1995 arcade racer Screamer, rebuilt for modern systems (needs your own copy of the game)
+Exec=screamer
+Icon=io.github.adelpha.ScreamerHD
+Terminal=false
+Categories=Game;ActionGame;
+Keywords=racing;race;car;driving;arcade;retro;dos;
+StartupWMClass=io.github.adelpha.ScreamerHD

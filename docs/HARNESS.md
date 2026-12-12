@@ -1,7 +1,7 @@
 # Test harness
 
 Everything here runs unattended from a plain PowerShell on Windows. No IDE,
-no manual steps.
+no manual steps. On Linux, see [Linux](#linux).
 
 ## Prerequisites (already on the dev machine)
 
@@ -89,6 +89,77 @@ no manual steps.
 | `--audio-log` | Log every sample that starts, with its frame: `frame 300: sound 19 go`. |
 | `--mute`, `--sfx-volume N`, `--music-volume N`, `--no-music`, `--no-speech`, `--audio-filter linear\|nearest` | Sound options (volumes 0..100: the car-stereo panel's FX and CD/MU levels). The music is the CD audio, read from the CD image in the game directory (`SCREAM.cue`/`.bin`, or `SCREAM.DAT`/`SCREAM.gog` as the Steam and GOG releases name them). |
 | `--volumes A,E,F,M` | The OPTIONS > SOUND settings for this run, 0..10 each: announcer, the player's engine, all other effects (CPU engines, skids, crashes, scenery, menu clicks) and music. Without it they come from `CHOICE.DAT`, which keeps them after the original's 0x460 bytes (`SCRX`, a count, then the values); the original's own file gives 10 for all. |
+
+## Linux
+
+The build and the tests run natively on Linux with GCC or Clang (the `linux-*` presets in
+`CMakePresets.json`). They need CMake 3.25 or newer, Ninja, Python 3.10 or newer, and SDL 3.4 or newer from
+the distribution. Where there is none (or an older one), CMake builds the pinned release as on Windows,
+which needs SDL's build dependencies (the X11, Wayland, ALSA, PulseAudio and PipeWire development packages).
+The PowerShell scripts have Python versions, which run on Windows too (from a Visual Studio developer prompt):
+
+```sh
+tools/build.py                                    # debug build -> build/linux-debug/bin
+tools/build.py --preset release --data ~/Games/Screamer   # the tests use the game from there
+tools/test.py --preset release                    # build + all tests; --label/-L, --filter/-R, -j N
+tools/run.py --preset release --headless --frames 140 --screenshot artifacts/shot.png
+tools/update-golden.py
+tools/render-compare.py --exe <old>/screamer --out artifacts/perf/base --replay <REPLAY01.RPL>
+tools/render-compare.py --out artifacts/perf/new --against artifacts/perf/base   # then "-- --threads 1" etc.
+tools/render-bench.py --exe <old>/screamer build/linux-release/bin/screamer
+cmake --workflow --preset linux-release           # configure, build and test in one command
+```
+
+| `--preset` | CMake preset | |
+|---|---|---|
+| `debug`, `release` | `linux-debug`, `linux-release` | GCC |
+| `dist` | `linux-dist` | the release package (`tools/appimage.py`): no game folder or build paths compiled in, SDL3 built from the pinned release and shipped, libstdc++ linked in, libGL.so.1, install prefix `/usr` |
+| `clang-debug`, `clang-release` | `linux-clang-debug`, `linux-clang-release` | Clang |
+| `asan` | `linux-asan` | GCC debug build with AddressSanitizer, UndefinedBehaviorSanitizer (any finding fails the test) and LeakSanitizer. `tests/lsan.supp` leaves out Mesa's one-time allocations: SDL loads its OpenGL drivers even for headless runs and unloads them before the leak check. |
+| `v3` | `linux-v3` | release build for x86-64-v3 CPUs (AVX2, FMA): must give the same results and pictures as the others |
+
+Every Linux build has `-ffp-contract=off`. Without it the compilers fuse multiplications and additions
+into FMA instructions on CPUs that have them, and races, replays, pictures and sound come out different
+from other builds; CMake warns about `-Ofast`, `-ffast-math` and the like for the same reason. With it,
+Linux builds give bit for bit the same races, replays, pictures and sound as the Windows build.
+
+The game finds its data itself (`SCREAMER/` in the checkout, Steam libraries, Wine prefixes, `~/Games`;
+see `install_search_dirs` in `core/gamedata.h`); `--data DIR` (`SCREAMER_DATA_DIR`) tells the tests where it is.
+Settings, ghosts and replays go to `~/.local/share/ScreamerHD/`. `--headless` runs need no display; the
+`gpu` tests need OpenGL 3.3 and a display: a desktop session (Wayland or X11; the window is never shown),
+or `xvfb-run -a tools/test.py` on a machine without one (Mesa's software OpenGL, llvmpipe).
+
+### The AppImage
+
+`tools/appimage.py` makes `artifacts/appimage/ScreamerHD-<version>-x86_64.AppImage`, as `package.ps1`
+makes the Windows zip: it builds the `dist` preset, runs the tests on those binaries (in Xvfb on a machine
+without a display: `xvfb-run -a tools/appimage.py`), installs them (`cmake --install`, rules in
+`cmake/InstallLinux.cmake`) into `artifacts/appimage/AppDir` with `packaging/linux/AppRun`, and checks the
+AppDir before packing it with [appimagetool](https://github.com/AppImage/appimagetool) (`--appimagetool`,
+or on `PATH`; `--appdir-only` stops before):
+
+- only the files it lists may be in it: the programs, `lib/screamer-hd/` (libopl3.so, SDL3), the desktop
+  file, icons and AppStream data (`packaging/`), README and licences. A player's files (CHOICE.DAT,
+  CONTROLS.INI, replays, ghosts, track edits, textures) and the game's are never packaged: the program
+  starts from its built-in defaults and the player's own copy of the game;
+- no binary needs a library it does not bring other than libc, libm and libGL, nor libstdc++, nor a newer
+  glibc than `--max-glibc`;
+- no file holds the source folder's or the home folder's path.
+
+The glibc a build needs is that of the system it is built on, so releases are built on the oldest one they
+are for: CI builds on Ubuntu 22.04 (glibc 2.35, GCC 12). In the AppImage, "beside the program" (a `SCREAMER`
+folder, `textures`) means beside the `.AppImage` file (`program_dir` in `core/gamedata.h`), and
+`./ScreamerHD-...AppImage texextract` runs texextract.
+
+### CI
+
+CI (`.github/workflows/linux.yml`) runs `tools/test.py` in Xvfb on llvmpipe: in an Arch Linux container
+with each of `release`, `clang-release`, `asan` and `v3`, and on Ubuntu 24.04 with its GCC and SDL3 built
+from source. It builds the AppImage in an Ubuntu 22.04 container (appimagetool and the AppImage runtime
+pinned by version and checksum), keeps it for 14 days as the run's artifact, and starts it on Ubuntu 22.04
+and 24.04, Debian 12, Fedora, Arch and openSUSE Tumbleweed (both picture paths, and texextract), and once
+with FUSE as a user starts it, with a game folder beside it. The DOSBox and Ghidra scripts are for Windows
+only so far.
 
 ## Test types
 

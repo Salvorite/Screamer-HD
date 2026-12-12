@@ -12,7 +12,7 @@ namespace scr {
 
 namespace {
 
-constexpr double kChipRate = 49716.0;  // OPL clock / 288
+[[maybe_unused]] constexpr double kChipRate = 49716.0;  // OPL clock / 288
 
 uint32_t rd32(const std::vector<uint8_t>& d, size_t o) {
     return o + 4 <= d.size() ? uint32_t(d[o]) | uint32_t(d[o + 1]) << 8 | uint32_t(d[o + 2]) << 16 | uint32_t(d[o + 3]) << 24

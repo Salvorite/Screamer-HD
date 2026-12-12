@@ -416,7 +416,11 @@ bool CdAudioPlayer::read_frame(float& l, float& r) {
         const uint64_t want = std::min<uint64_t>(track_.length - pos_, 64 * 1024) & ~uint64_t(3);
         if (want == 0) return false;
         buffer_.resize(size_t(want / 2));
+#ifdef _WIN32
         if (_fseeki64(file_, int64_t(track_.offset + pos_), SEEK_SET) != 0) return false;
+#else
+        if (fseeko(file_, off_t(track_.offset + pos_), SEEK_SET) != 0) return false;
+#endif
         const size_t got = std::fread(buffer_.data(), 1, size_t(want), file_);
         if (got < 4) return false;
         buffer_.resize(got / 4 * 2);
