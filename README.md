@@ -14,6 +14,8 @@ the same as with the Windows version of Screamer HD.
 
 Version **1.1** · Linux on 64-bit x86 (x86-64) · one AppImage for every distribution · Wayland and X11 · built on [SDL3](https://libsdl.org)
 
+**[Download the AppImage](https://github.com/Salvorite/Screamer-HD/releases/latest)**
+
 # Screenshots
 <p align="center">
 <img src="screenshots/screamer_20261127_162319.png" alt="Screenshot1" width="300"> <img src="screenshots/screamer_20261127_162531.png" alt="Screenshot2" width="300"> <img src="screenshots/screamer_20261127_162611.png" alt="Screenshot3" width="300">
@@ -107,7 +109,8 @@ because the game always steps at its own fixed rate.
 
 ## Installing
 
-1. **Get the AppImage**, `ScreamerHD-1.1-x86_64.AppImage`, and put it anywhere, for example in
+1. **Download the AppImage**, `ScreamerHD-1.1-x86_64.AppImage`, from the
+   [releases page](https://github.com/Salvorite/Screamer-HD/releases/latest), and put it anywhere, for example in
    `~/Applications`. Make it executable: in the file manager, Properties > Permissions >
    "Allow executing file as program", or in a terminal:
 
@@ -115,9 +118,9 @@ because the game always steps at its own fixed rate.
    chmod +x ScreamerHD-1.1-x86_64.AppImage
    ```
 
-   There is no release to download yet: make it yourself with `tools/appimage.py` (see
-   [Building from source](#building-from-source)), or build the program and run it from the
-   build folder.
+   Each release lists the AppImage's SHA-256 checksum (also in the `.sha256` file beside it),
+   which `sha256sum ScreamerHD-1.1-x86_64.AppImage` shows for the file you have. To make it
+   yourself, see [Building from source](#building-from-source).
 2. **Have your Screamer files somewhere.** The game looks for them by itself, so usually there is
    nothing to do. It takes the first folder holding the game's `GFX` and `DATA` folders, in this
    order:
@@ -866,7 +869,8 @@ If you are a rights holder and have concerns, please contact the repository owne
 
 - **Screamer** (1995) was developed by Graffiti and published by Virgin Interactive.
 - **Screamer HD** is by its author at <https://github.com/adelpha/Screamer-HD>; this version
-  adds the Linux port.
+  adds the Linux port. The Linux AppImage is published with the author's permission
+  ([adelpha/Screamer-HD#73](https://github.com/adelpha/Screamer-HD/issues/73)).
 - [SDL3](https://github.com/libsdl-org/SDL), zlib licence: window, graphics, audio and input.
 - [Nuked-OPL3-fast](https://github.com/tgies/Nuked-OPL3-fast) by Nuke.YKT and contributors,
   GNU LGPL 2.1: the OPL3 emulation, built as its own `libopl3.so`, which you may replace with
