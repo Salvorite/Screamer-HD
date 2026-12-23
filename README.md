@@ -632,7 +632,8 @@ command line win over the saved settings for that run.
   Tumbleweed, but only in automated tests (no desktop, Mesa's software OpenGL in a virtual X
   display). X11 has only been tried in those tests and a short start through XWayland. GNOME and
   other desktops, NVIDIA's driver, Intel graphics and the Steam Deck have not been tried. Reports
-  are welcome.
+  are welcome in this fork's [issues](https://github.com/Salvorite/Screamer-HD/issues), also that it works on
+  a setup not listed here.
 - **No Flatpak or distribution packages**, only the AppImage. It sets its own window icon, which
   KDE Plasma shows; desktops without window icons take it from the menu entry an AppImage manager
   makes.
@@ -682,6 +683,10 @@ uses, the video driver and renderer, each controller as it connects, and the mus
   see whether the system sees it at all.
 - **Start over**: delete `~/.local/share/ScreamerHD/CHOICE.DAT` (settings) and/or
   `CONTROLS.INI` (bindings).
+- **Still not working, or something else is wrong**:
+  [open an issue](https://github.com/Salvorite/Screamer-HD/issues/new/choose) and say what happened, your
+  distribution, desktop and graphics card, and paste the log from the terminal. Please don't
+  attach any of the game's files.
 
 ## Building from source
 

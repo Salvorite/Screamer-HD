@@ -1,0 +1,105 @@
+name: Something does not work
+description: A problem with the Linux version of Screamer HD (the AppImage or a build from source).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. [Troubleshooting](https://github.com/Salvorite/Screamer-HD#troubleshooting) in the README covers the usual problems (FUSE, game files not found, no sound, display trouble).
+
+        **Please don't attach any of the game's files** or say where to get them: everyone needs their own copy of Screamer.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead. Screenshots (F12) help with anything you can see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The steps, if you know them. Which track and car, which menu, which setting.
+      placeholder: |
+        1. Start a race on ...
+        2. ...
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `./ScreamerHD-1.1-x86_64.AppImage --version` prints.
+      placeholder: screamer 1.1.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you run it?
+      options:
+        - The AppImage from the releases page
+        - An AppImage I made with tools/appimage.py
+        - Built from source and run from the build folder
+        - Something else (say under "What happened?")
+    validations:
+      required: true
+
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and its version
+      placeholder: Fedora 43, Ubuntu 24.04, Linux Mint 22, CachyOS
+    validations:
+      required: true
+
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop, and Wayland or X11
+      placeholder: KDE Plasma 6 on Wayland, GNOME on X11, Steam Deck desktop mode
+    validations:
+      required: true
+
+  - type: input
+    id: graphics
+    attributes:
+      label: Graphics card and driver
+      description: "`glxinfo -B` shows both (its OpenGL renderer and version lines)."
+      placeholder: AMD Radeon RX 6600 with Mesa 25.2, NVIDIA RTX 3060 with driver 580
+
+  - type: dropdown
+    id: render
+    attributes:
+      label: OPTIONS > VIDEO > RENDER
+      description: Which one draws the 3D view. Say whether the problem happens with the other one too.
+      options:
+        - SOFTWARE
+        - HARDWARE
+        - Not sure
+
+  - type: dropdown
+    id: gamefiles
+    attributes:
+      label: Your copy of Screamer
+      options:
+        - The DOS CD
+        - GOG
+        - Steam
+        - Something else (say under "What happened?")
+
+  - type: input
+    id: controller
+    attributes:
+      label: Controller, wheel or other device
+      description: If the problem is with one.
+      placeholder: Xbox 360 pad over USB, DualSense over Bluetooth
+
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: Start the game from a terminal (`./ScreamerHD-1.1-x86_64.AppImage`), make the problem happen, and paste what it prints. Take out anything you'd rather not share, such as your user name in folder paths.
+      render: text
